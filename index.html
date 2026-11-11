@@ -289,6 +289,8 @@
         <div><label>Patient name</label><input type="text" id="patientName" placeholder="Jane Doe"></div>
         <div><label>Plan start date</label><input type="date" id="startDate"></div>
       </div>
+      <div class="checkbox-row" style="margin-top:6px;"><input type="checkbox" id="includeFinal" checked><label for="includeFinal">Include the final anniversary exam and the final report visit at the end of the plan</label></div>
+      <div id="includeFinalNote" class="hint" style="margin-top:0;display:none;">Off: the plan ends on its last regular visit. No exam is forced onto that visit, no report visit is added, and the "at the final exam" x-ray is skipped.</div>
     </div>
 
     <div class="card" id="cardPreset">
@@ -297,19 +299,6 @@
       <div id="presetLengthRow" class="savings-grid" style="margin-bottom:10px;"></div>
       <div id="presetVariantRow" class="savings-grid"></div>
       <div id="presetDueDateRow"></div>
-    </div>
-
-    <div class="card" id="cardRevise">
-      <h2>Revise an existing plan</h2>
-      <div class="checkbox-row"><input type="checkbox" id="reviseOn"><label for="reviseOn">Revised plan — the patient is changing frequency mid-care (build the ORIGINAL plan above first, with the original start date and insurance, then turn this on)</label></div>
-      <div id="reviseBody" style="display:none;">
-        <div class="row">
-          <div><label>Revised as of (date the new frequency starts)</label><input type="date" id="reviseDate"></div>        </div>
-        <div class="hint">Pick the date the new frequency starts. The weeks before it are laid out as 4-week periods (the last one may be part of a month), matching the original dates. Enter the visits, exams and x-ray areas actually used in each period (they start filled in with what the original plan expected). Then set the NEW frequency in Care plan phases below. Every-other-week is available there for revised plans.</div>
-        <div id="reviseWeeksNote" class="hint" style="margin-top:0;"></div>
-        <div id="reviseRows"></div>
-        <div id="reviseMakeup"></div>
-      </div>
     </div>
 
     <div class="card">
@@ -570,12 +559,61 @@
 
 <div class="grid no-print">
   <div>
+    <div class="card" id="cardRevise">
+      <h2>Revise an existing plan</h2>
+      <div class="checkbox-row"><input type="checkbox" id="reviseOn"><label for="reviseOn">Revised plan — the patient is changing frequency mid-care (build the ORIGINAL plan above first, with the original start date and insurance, then turn this on)</label></div>
+      <div id="reviseBody" style="display:none;">
+        <div class="row">
+          <div><label>Revised as of (date the new frequency starts)</label><input type="date" id="reviseDate"></div>        </div>
+        <div class="hint">Pick the date the new frequency starts. The weeks before it are laid out as 4-week periods (the last one may be part of a month), matching the original dates. Enter the visits and x-ray areas actually used in each period (they start filled in with what the original plan expected). Add any office closures BEFORE picking this date if you can (it re-checks if you add them later). Then set the NEW frequency in Care plan phases below, and the exams after the revision right under it. Every-other-week is available there for revised plans.</div>
+        <div id="reviseWeeksNote" class="hint" style="margin-top:0;"></div>
+        <div id="reviseRows"></div>
+        <div style="margin-top:12px;padding:10px;border:1px solid #ddd;border-radius:6px;background:#fcfbf9;">
+          <label style="font-weight:600;">Exams done BEFORE the revision</label>
+          <input type="text" id="revPastExams" placeholder="e.g. 10, 20 — leave blank if none" style="margin-bottom:4px;">
+          <div class="hint" style="margin-top:0;">Visit numbers counted from the patient's first visit of care (actual visits only). They start filled in with where the original plan put them; change them to match what really happened. Visit ranges for each period are shown in the table above.</div>
+          <div id="revPastExamsCheck" class="hint" style="margin-top:4px;"></div>
+        </div>
+        <div id="reviseMakeup"></div>
+      </div>
+    </div>
+
     <div class="card">
       <h2>Care plan phases</h2>
-      <div class="hint">Add a row per frequency phase. Each phase has its own re-exam interval (resets per phase). The last visit of your final phase always doubles as the anniversary exam (billed as a re-exam), and one final report visit — adjustment only — is auto-added right after it. Adjustment is always billed alongside any re-exam/x-ray day; these are never stand-alone visits.</div>
+      <div id="revLenBox" style="display:none;margin-bottom:10px;padding:10px;border:1px solid #ddd;border-radius:6px;background:#fcfbf9;">
+        <label style="font-weight:600;">Revised plan length</label>
+        <div class="row" style="align-items:flex-end;">
+          <div style="max-width:120px;"><label>Months</label><input type="number" id="revLenMonths" min="1" step="1" style="margin-bottom:0;"></div>
+          <div><label>Counted</label><select id="revLenFrom" style="margin-bottom:0;">
+            <option value="start">From the start of care (total plan length)</option>
+            <option value="rev">From the revision date (months still to go)</option>
+          </select></div>
+        </div>
+        <div id="revLenNote" class="hint" style="margin-top:4px;"></div>
+      </div>
+      <div class="hint">Add a row per frequency phase. Each phase has its own re-exam interval (resets per phase). Unless the final exam is turned off in the Patient section, the last visit of your final phase doubles as the anniversary exam (billed as a re-exam), and one final report visit — adjustment only — is auto-added right after it. Adjustment is always billed alongside any re-exam/x-ray day; these are never stand-alone visits.</div>
       <div id="phaseRows"></div>
       <div class="btn-bar"><button type="button" class="secondary small" id="addPhaseBtn">+ Add phase</button></div>
     </div>
+
+    <div class="card" id="cardReviseExams" style="display:none;">
+      <h2>Exams after the revision</h2>
+      <div class="hint" style="margin-top:0;">Set the new frequency in Care plan phases first. The exams here follow it.</div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 6px;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:500;margin:0;"><input type="radio" name="revFwdMode" id="revFwdAuto" value="auto" checked style="width:auto;margin:0;">Automatic (8–10 visit rule)</label>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:500;margin:0;"><input type="radio" name="revFwdMode" id="revFwdManual" value="manual" style="width:auto;margin:0;">I'll pick the visit numbers</label>
+          </div>
+          <label>Visit numbers are counted (here and on the printout)</label>
+          <select id="revFwdCount" style="margin-bottom:6px;">
+            <option value="start">From the start of care (includes the actual visits before the revision)</option>
+            <option value="rev">From the revision date (1st visit after the revision = #1)</option>
+          </select>
+          <div id="revFwdManualBody" style="display:none;">
+            <input type="text" id="revFwdExams" placeholder="e.g. 8, 16, 24" style="margin-bottom:4px;">
+            <div class="btn-bar" style="margin-bottom:4px;"><button type="button" class="secondary small" id="revFwdCopyAuto">Fill in the automatic placements to edit</button></div>
+          </div>
+          <div id="revFwdCheck" class="hint" style="margin-top:4px;"></div>
+            </div>
 
     <div class="card">
       <h2>X-rays</h2>
@@ -922,7 +960,8 @@
     txPhase: freshTxPhase(),
     presetLength: null, presetVariant: null, dueDate: null, pregExams: {},
     // Revised plan: completed months come from actual visit counts, later months from the new phases.
-    revise: { on: false, rows: [], orig: [], saved: null }
+    revise: { on: false, rows: [], orig: [], saved: null },
+    includeFinal: true
   };
   function phaseVisitTotal(ph) { return ph.eow ? Math.ceil((ph.weeks || 0) / 2) : (ph.freq || 0) * (ph.weeks || 0); }
 
@@ -1616,8 +1655,10 @@
     // office entered), spread across that month's weeks. The new phases then continue after them.
     if (state.revise && state.revise.on && state.revise.rows.length && preBirthWeeks === 0) {
       var revBase = 0;
+      var pastSet = {};
+      (state.revise.pastExams || []).forEach(function(n) { pastSet[n] = true; });
       state.revise.rows.forEach(function(r, m) {
-        var n = Math.max(0, Math.round(r.adj || 0)), ex = Math.min(n, Math.max(0, Math.round(r.reexam || 0)));
+        var n = Math.max(0, Math.round(r.adj || 0));
         var xa = Math.max(0, Math.round(r.xray || 0));
         var rw = Math.max(1, r.weeks || 4);   // a row is a 4-week month, or the first part of one
         var made = [];
@@ -1629,12 +1670,12 @@
             isReExam: false, isXray: false, xrayAreas: 0, isAnniversary: false, isReport: false,
             reEvalUnits: 1, isActual: true, phaseIdx: 0, revRow: m
           };
+          if (pastSet[visitNum]) av.isReExam = true;   // exams before the revision: by visit # from the start of care
           visits.push(av); made.push(av); lastVisitObj = av;
         }
-        // exams go on the last visits of the month; x-rays ride along with the first exam
-        for (var ei = 0; ei < ex; ei++) made[n - 1 - ei].isReExam = true;
+        // x-rays ride along with the period's first exam (or its last visit if it had no exam)
         if (xa > 0 && made.length) {
-          var xv = ex > 0 ? made[n - ex] : made[n - 1];
+          var xv = made.filter(function(x) { return x.isReExam; })[0] || made[n - 1];
           xv.isXray = true; xv.xrayAreas = xa;
         }
         revBase += rw;
@@ -1747,7 +1788,21 @@
       for (var tg = phaseStartLen; tg < visits.length; tg++) visits[tg].phaseIdx = phaseI;
     });
 
-    if (lastVisitObj) { lastVisitObj.isReExam = true; lastVisitObj.isAnniversary = true; }
+    var includeFinal = state.includeFinal !== false;
+    var actualCount = visits.filter(function(v) { return v.isActual; }).length;
+    // Revised plan, manual exams: the office picks the exam visits after the revision. The
+    // automatic 8-10 spacing is switched off for those visits (the final exam still follows the toggle).
+    var revManual = !!(state.revise && state.revise.on && state.revise.fwdMode === 'manual' && preBirthWeeks === 0);
+    if (revManual) {
+      var fwdSet = {};
+      (state.revise.fwdExams || []).forEach(function(n) { fwdSet[state.revise.fwdCount === 'start' ? n : n + actualCount] = true; });
+      visits.forEach(function(v) { if (!v.isActual) v.isReExam = !!fwdSet[v.visitNum]; });
+    }
+    if (lastVisitObj && !lastVisitObj.isActual) {
+      if (includeFinal) { lastVisitObj.isReExam = true; lastVisitObj.isAnniversary = true; }
+      // No final exam: the exam the spacing rule put on the last visit goes too (unless it was picked by hand).
+      else if (!revManual) lastVisitObj.isReExam = false;
+    }
 
     // X-rays are tied to WHICH re-exam they land on across the whole plan (in
     // chronological order), not to the boundary of a specific phase — e.g. "x-ray
@@ -1762,13 +1817,16 @@
       var target = reExamVisits[t.reExamNumber - 1];
       if (target) { target.isXray = true; target.xrayAreas = (target.xrayAreas || 0) + (t.areas || 0); }
     });
-    if (state.xrayPlan.atFinal && reExamVisits.length) {
+    if (state.xrayPlan.atFinal && includeFinal && reExamVisits.length) {
       var finalVisit = reExamVisits[reExamVisits.length - 1];
       finalVisit.isXray = true;
       finalVisit.xrayAreas = (finalVisit.xrayAreas || 0) + (state.xrayPlan.finalAreas || 0);
     }
 
     var lastWeek = week;
+    if (!includeFinal) {
+      return { visits: visits, totalVisits: visitNum, totalWeeks: lastWeek, planWeeks: lastWeek, actualCount: actualCount, monthWeekRange: buildMonthWeekRange() };
+    }
     visitNum++;
     var lastPh = state.phases[state.phases.length - 1];
     // every-other-week plans: the report visit is also two weeks after the last visit
@@ -1786,16 +1844,17 @@
 
     // Pregnancy: each month row spans its full 4-period block (counted back from the due
     // date) even if some periods have no visit (office closures), so printed dates never skip.
-    var monthWeekRange = null;
-    if (preBirthWeeks > 0) {
-      monthWeekRange = {};
+    function buildMonthWeekRange() {
+      if (!(preBirthWeeks > 0)) return null;
+      var mwr = {};
       for (var mw = 1; mw <= week; mw++) {
         var mk = monthOf(mw);
-        if (!monthWeekRange[mk]) monthWeekRange[mk] = { start: mw, end: mw };
-        else monthWeekRange[mk].end = mw;
+        if (!mwr[mk]) mwr[mk] = { start: mw, end: mw };
+        else mwr[mk].end = mw;
       }
+      return mwr;
     }
-    return { visits: visits, totalVisits: visitNum, totalWeeks: repWeek, monthWeekRange: monthWeekRange };
+    return { visits: visits, totalVisits: visitNum, totalWeeks: repWeek, planWeeks: lastWeek, actualCount: actualCount, monthWeekRange: buildMonthWeekRange() };
   }
 
   // Bolt-on occurrences: for each frequency segment, take the first N visits
@@ -2478,7 +2537,7 @@
     var xrayVisitNums = built.visits.filter(function(v) { return v.isXray; }).map(function(v) { return v.visitNum; });
 
     return {
-      totalVisits: built.totalVisits, totalWeeks: built.totalWeeks,
+      totalVisits: built.totalVisits, totalWeeks: built.totalWeeks, planWeeks: built.planWeeks, actualCount: built.actualCount, includeFinal: state.includeFinal !== false,
       reExamVisitNums: reExamVisitNums, xrayVisitNums: xrayVisitNums,
       hasFreeEvent: built.visits.some(function(v) { return v.isFreeEvent; }),
       postBirthMonthIdx: (built.visits.filter(function(v) { return v.isFreeEvent; })[0] || {}).monthIdx || null,
@@ -2520,7 +2579,9 @@
     if (plan.hasSecondary && plan.secLimitShift > 0.005) html += '<p style="color:#666;font-size:12.5px;">The secondary\'s $ limits left ' + money(plan.secLimitShift) + ' with the patient.</p>';
     html += '<p style="color:#666;font-size:12.5px;">Re-exams (incl. anniversary) at visit #: ' + plan.reExamVisitNums.join(', ') + '</p>';
     if (plan.xrayVisitNums.length) html += '<p style="color:#666;font-size:12.5px;">X-rays at visit #: ' + plan.xrayVisitNums.join(', ') + '</p>';
-    html += '<p style="color:#666;font-size:12.5px;">Visit ' + (plan.totalVisits - 1) + ' = anniversary exam. Visit ' + plan.totalVisits + ' = final report visit (adjustment included).</p>';
+    html += plan.includeFinal
+      ? '<p style="color:#666;font-size:12.5px;">Visit ' + (plan.totalVisits - 1) + ' = anniversary exam. Visit ' + plan.totalVisits + ' = final report visit (adjustment included).</p>'
+      : '<p style="color:#666;font-size:12.5px;">No final anniversary exam or report visit on this plan. It ends on visit ' + plan.totalVisits + '.</p>';
 
     html += '<h3>Core plan</h3>';
     html += '<table><thead><tr><th>Month</th><th>Weeks</th><th class="num">Adj</th><th class="num">Re-Exams</th><th class="num">X-Rays</th><th class="num">TX Phase</th><th class="num">Ins. Visits</th><th class="num">Self-Pay Visits</th><th class="num">Subtotal</th><th class="num">Insurance Savings</th><th class="num">Self-Pay Savings</th><th class="num">Total Due</th></tr></thead><tbody>';
@@ -2847,7 +2908,8 @@
     var revW = state.revise.on ? (state.revise.weeks || 0) : 0;   // weeks completed
     var revK = Math.floor(revW / 4);                                // full completed months
     var revActualAdj = builtVisitsAll.filter(function(v) { return v.isActual; }).length;
-    var totalAdjustments = state.phases.reduce(function(sum, p, pi) { return sum + phaseActualCount(pi); }, 0) + revActualAdj + 1; // +1 = the auto-added final report visit
+    var finalOn = state.includeFinal !== false;
+    var totalAdjustments = state.phases.reduce(function(sum, p, pi) { return sum + phaseActualCount(pi); }, 0) + revActualAdj + (finalOn ? 1 : 0); // +1 = the auto-added final report visit
     var isPregPrint = state.presetLength === PREGNANCY_KEY;
     // Plan week each phase begins (a free post-baby visit takes the week just before its phase).
     var phaseStarts = [];
@@ -2895,14 +2957,18 @@
     });
     // Planned exam visits, numbered from the first visit of the plan, so nobody has to count.
     // (revised plans list only the exams going forward, never the actual past ones)
+    // Revised plans number these from the revision date unless the office chose start-of-care numbering.
+    var fromStart = !revW || state.revise.fwdCount === 'start';
     var examVisitText = builtVisitsAll.filter(function(v) { return v.isReExam && !v.isActual; }).map(function(v) {
       var tag = v.isFreeEvent ? ' (post-baby exam + x-ray at Dr. Burke\'s expense)' : (v.isAnniversary ? ' (anniversary exam)' : (v.isXray ? ' (+ x-ray)' : ''));
-      return '#' + v.visitNum + tag;
+      return '#' + (fromStart ? v.visitNum : v.visitNum - revActualAdj) + tag;
     }).join(', ');
     var examFromLbl = 'counted from the first visit of this plan';
     if (revW) {
       var rdv = $('reviseDate').value;
-      examFromLbl = 'counted from the revision date' + (saneDate(rdv) ? ' of ' + fmtShortDate(new Date(rdv + 'T00:00:00')) : '');
+      examFromLbl = fromStart
+        ? 'counted from the start of care, including the ' + revActualAdj + ' visits before the revision'
+        : 'counted from the revision date' + (saneDate(rdv) ? ' of ' + fmtShortDate(new Date(rdv + 'T00:00:00')) : '');
     }
     var freqRows = (revW ? '<div>Weeks 1&ndash;' + revW + ': actual visits used &mdash; ' + revActualAdj + ' adjustments</div>' : '') + state.phases.map(function(p, pi) {
       var label = freqLabelOf(p);
@@ -2914,7 +2980,7 @@
       }
       var fromTxt = '';
       return birthLine + '<div>' + label + ' for ' + span + ' — ' + phaseActualCount(pi) + ' adjustments' + fromTxt + '</div>';
-    }).join('') + '<div>Final report visit — 1 adjustment</div>' + '<div style="margin-top:3px;"><b>TOTAL: ' + totalAdjustments + ' adjustments</b></div>';
+    }).join('') + (finalOn ? '<div>Final report visit — 1 adjustment</div>' : '') + '<div style="margin-top:3px;"><b>TOTAL: ' + totalAdjustments + ' adjustments</b></div>';
 
     var html = '';
     // Revised plans carry extra rows and notes, so the page is set a little tighter to stay on one sheet.
@@ -2935,7 +3001,7 @@
       (careKind ? '<div><b>4</b> Wellness Workshops (1 per quarter, minimum)</div>'
         // Initial care: 2 workshops in the first month, then 1 for each month after (one per row of the table).
         : (state.revise.on ? '' : '<div><b>' + (plan.coreMonths.length + 1) + '</b> Wellness Workshops (2 in month 1, then 1 per month)</div>')) +
-      '<div>' + box(true) + ' Re-Evals &amp; Progress Reports: ' + plan.reExamVisitNums.length + ' (incl. anniversary exam)</div>' +
+      '<div>' + box(true) + ' Re-Evals &amp; Progress Reports: ' + plan.reExamVisitNums.length + (finalOn ? ' (incl. anniversary exam)' : '') + '</div>' +
       '<div>' + box(anyXray) + ' Re-X-Rays: ' + plan.xrayVisitNums.length + '</div>' +
       '<div>' + box(txActive) + ' Traction (TX Chair)</div>' +
       '<div>' + box(boltActive) + ' Other Services (see attached)</div>' +
@@ -3330,7 +3396,7 @@
       var careMonths;
       if (presetMonths) careMonths = parseInt(presetMonths[1], 10);
       else if (state.presetLength === BABY_KEY) careMonths = 3;
-      else careMonths = Math.max(1, Math.round((plan.totalWeeks - 1) / 4));
+      else careMonths = Math.max(1, Math.round(plan.planWeeks / 4));
       var phaseSlots = '';
       for (var si = 0; si < 4; si++) {
         var ph = state.phases[si];
@@ -3492,9 +3558,12 @@
 
   var lastPlan = null;
   function recalc() {
+    syncReviseWeeks();
     $('dennWrap').style.display = state.presetLength === PREGNANCY_KEY ? 'none' : '';
     lastPlan = computePlan(); render(lastPlan); renderPrintView(lastPlan); renderWeekCalendar(lastPlan); renderReExamReference();
     renderReviseMakeup();
+    if (typeof renderReviseExamChecks === 'function') renderReviseExamChecks();
+    $('includeFinalNote').style.display = state.includeFinal === false ? '' : 'none';
     if (typeof uiRefresh === 'function') uiRefresh(); }
   function renderReviseMakeup() {
     var box = $('reviseMakeup'); if (!box) return;
@@ -3573,7 +3642,8 @@
     state.boltOns = freshBoltOns();
     state.txPhase = freshTxPhase();
     state.presetLength = null; state.presetVariant = null; state.dueDate = null; state.pregExams = {};
-    state.revise = { on: false, rows: [], orig: [], saved: null }; $('reviseDate').value = ''; $('incFindings').checked = true;
+    state.revise = { on: false, rows: [], orig: [], saved: null }; $('reviseDate').value = ''; syncReviseExamInputs();
+    state.includeFinal = true; $('includeFinal').checked = true; $('incFindings').checked = true;
     $('patientName').value = ''; $('startDate').value = '';
     $('insurancePlanName').value = '';
     $('hasInsurance').checked = false; $('deductibleRemaining').value = 0;
@@ -3617,7 +3687,7 @@
     var wasOn = state.revise.on; state.revise.on = false;
     var b = buildVisits(); state.revise.on = wasOn;
     // what the original plan expected, week by week (so a part-month can be prefilled too)
-    var total = Math.max(0, b.totalWeeks - 1), weeks = [];
+    var total = Math.max(0, b.planWeeks), weeks = [];
     for (var i = 0; i < total; i++) weeks.push({ adj: 0, reexam: 0, xray: 0, bolts: {} });
     b.visits.forEach(function(v) {
       if (v.isReport || !weeks[v.week - 1]) return;
@@ -3636,7 +3706,8 @@
     // TX chair billings by plan month
     var txByMonth = {};
     if (state.txPhase.used) state.txPhase.phases.forEach(function(p) { if (p.active) txByMonth[p.billMonth] = (txByMonth[p.billMonth] || 0) + 1; });
-    return { weeksData: weeks, weeks: total, txByMonth: txByMonth };
+    var examNums = b.visits.filter(function(v) { return v.isReExam && !v.isReport; }).map(function(v) { return { n: v.visitNum, week: v.week }; });
+    return { weeksData: weeks, weeks: total, txByMonth: txByMonth, examNums: examNums };
   }
   // Split the completed weeks into 4-week months (the last one may be a part-month),
   // keeping any edits already made to rows whose size didn't change.
@@ -3663,16 +3734,18 @@
     if (!r.on) { box.innerHTML = ''; return; }
     var activeBolts = state.boltOns.filter(function(b) { return b.active; });
     var txOn = state.txPhase.used && state.txPhase.phases.some(function(p) { return p.active; });
-    var h = '<table style="margin-top:8px;"><thead><tr><th>Period</th><th>Adjustments</th><th>Re-exams</th><th>X-ray areas</th>' +
+    var h = '<table style="margin-top:8px;"><thead><tr><th>Period</th><th>Adjustments</th><th>Visit #s</th><th>X-ray areas</th>' +
       activeBolts.map(function(b) { return '<th>' + b.label + '</th>'; }).join('') + (txOn ? '<th>TX chair</th>' : '') + '</tr></thead><tbody>';
-    var skipL = parseSkipWeeks(), startS = $('startDate').value, baseW = 0;
+    var skipL = parseSkipWeeks(), startS = $('startDate').value, baseW = 0, baseV = 0;
     r.rows.forEach(function(row, i) {
       var dates = saneDate(startS) ? calendarRangeForWeeks(baseW + 1, baseW + row.weeks, startS, skipL) : '';
       baseW += row.weeks;
+      var rangeHtml = visitRangeCell(baseV, row);
+      baseV += Math.max(0, Math.round(row.adj || 0));
       h += '<tr><td>Month ' + (i + 1) + (dates ? ' (' + dates + ')' : '') + (row.weeks < 4 ? ' — part month, ' + row.weeks + ' week' + (row.weeks === 1 ? '' : 's') : '') + '</td>' +
-        ['adj', 'reexam', 'xray'].map(function(f) {
-          return '<td><input type="number" min="0" step="1" style="margin-bottom:0;" value="' + (row[f] || 0) + '" data-rr="' + i + '" data-rf="' + f + '"></td>';
-        }).join('') +
+        '<td><input type="number" min="0" step="1" style="margin-bottom:0;" value="' + (row.adj || 0) + '" data-rr="' + i + '" data-rf="adj"></td>' +
+        '<td style="white-space:nowrap;font-size:12px;" data-vr="' + i + '">' + rangeHtml + '</td>' +
+        '<td><input type="number" min="0" step="1" style="margin-bottom:0;" value="' + (row.xray || 0) + '" data-rr="' + i + '" data-rf="xray"></td>' +
         activeBolts.map(function(b) {
           return '<td><input type="number" min="0" step="1" style="margin-bottom:0;" value="' + ((row.bolts && row.bolts[b.key]) || 0) + '" data-rr="' + i + '" data-rf="b:' + b.key + '"></td>';
         }).join('') +
@@ -3684,14 +3757,135 @@
         var row2 = state.revise.rows[+inp.getAttribute('data-rr')], f = inp.getAttribute('data-rf'), val = Math.max(0, parseInt(inp.value, 10) || 0);
         if (f.indexOf('b:') === 0) { row2.bolts = row2.bolts || {}; row2.bolts[f.slice(2)] = val; }
         else row2[f] = val;
+        if (f === 'adj') { refreshPastExamDefault(); refreshVisitRanges(); }
         recalc();
       });
     });
   }
+  // "10, 20 24" -> [10, 20, 24] (whole numbers above 0, sorted, no repeats)
+  function parseVisitNums(str) {
+    var seen = {}, out = [];
+    String(str || '').split(/[^0-9]+/).forEach(function(t) {
+      var n = parseInt(t, 10);
+      if (n > 0 && !seen[n]) { seen[n] = true; out.push(n); }
+    });
+    return out.sort(function(a, b) { return a - b; });
+  }
+  function reviseActualTotal() {
+    return state.revise.rows.reduce(function(s, row) { return s + Math.max(0, Math.round(row.adj || 0)); }, 0);
+  }
+  // Where the original plan put its exams in the completed weeks (same visit numbers).
+  function defaultPastExams() {
+    var r = state.revise, A = reviseActualTotal();
+    return (r.origExams || []).filter(function(e) { return e.week <= (r.weeks || 0) && e.n <= A; }).map(function(e) { return e.n; });
+  }
+  // Until the office types their own exam visits, keep the box matching the original plan.
+  function refreshPastExamDefault() {
+    var r = state.revise;
+    if (r.pastEdited) return;
+    r.pastExams = defaultPastExams();
+    $('revPastExams').value = r.pastExams.join(', ');
+  }
+  function visitRangeCell(baseV, row) {
+    var nAdj = Math.max(0, Math.round(row.adj || 0));
+    var rangeTxt = nAdj ? (nAdj === 1 ? '#' + (baseV + 1) : '#' + (baseV + 1) + '–' + (baseV + nAdj)) : '—';
+    var exHere = (state.revise.pastExams || []).filter(function(n) { return n > baseV && n <= baseV + nAdj; });
+    return rangeTxt + (exHere.length ? '<br><b>exam' + (exHere.length > 1 ? 's' : '') + ': #' + exHere.join(', #') + '</b>' : '');
+  }
+  // update just the Visit #s cells (rebuilding the table would kick the cursor out of the box being typed in)
+  function refreshVisitRanges() {
+    var baseV = 0;
+    state.revise.rows.forEach(function(row, i) {
+      var cell = document.querySelector('#reviseRows td[data-vr="' + i + '"]');
+      if (cell) cell.innerHTML = visitRangeCell(baseV, row);
+      baseV += Math.max(0, Math.round(row.adj || 0));
+    });
+  }
+  function renderReviseExamChecks() {
+    var r = state.revise;
+    if (!r.on) { $('revPastExamsCheck').innerHTML = ''; $('revFwdCheck').innerHTML = ''; return; }
+    var A = reviseActualTotal();
+    var bad = (r.pastExams || []).filter(function(n) { return n > A; });
+    var good = (r.pastExams || []).filter(function(n) { return n <= A; });
+    $('revPastExamsCheck').innerHTML = (good.length
+        ? good.length + ' exam' + (good.length === 1 ? '' : 's') + ' before the revision, on actual visit' + (good.length === 1 ? ' ' : 's ') + '#' + good.join(', #') + '.'
+        : 'No exams before the revision.') + ' The patient had ' + A + ' actual visit' + (A === 1 ? '' : 's') + ' before the revision.' +
+      (bad.length ? '<br><b style="color:#b00;">Ignored: #' + bad.join(', #') + ' — higher than the ' + A + ' actual visits.</b>' : '');
+
+    $('revFwdManualBody').style.display = r.fwdMode === 'manual' ? '' : 'none';
+    var built = buildVisits(), fwd = built.visits.filter(function(v) { return !v.isActual; });
+    var startS = $('startDate').value, skipL = parseSkipWeeks();
+    var exams = fwd.filter(function(v) { return v.isReExam; });
+    var lines = exams.map(function(v) {
+      var when = saneDate(startS) ? ', ' + calendarRangeForWeeks(v.week, v.week, startS, skipL) : '';
+      return '<li>#' + (v.visitNum - A) + ' after the revision = #' + v.visitNum + ' from the start of care (Month ' + v.monthIdx + when + ')' +
+        (v.isAnniversary ? ' — anniversary exam' : '') + (v.isXray ? ' — x-ray' : '') + '</li>';
+    });
+    var html = '<b>Exams after the revision</b> (' + fwd.length + ' planned visits: #1–' + fwd.length + ' after the revision = #' + (A + 1) + '–' + (A + fwd.length) + ' from the start of care):' +
+      (lines.length ? '<ul style="margin:4px 0 0 18px;padding:0;">' + lines.join('') + '</ul>' : ' none.');
+    if (r.fwdMode === 'manual') {
+      var warn = [];
+      (r.fwdExams || []).forEach(function(n) {
+        var g = r.fwdCount === 'start' ? n : n + A;
+        if (g <= A) warn.push('#' + n + ' is one of the ' + A + ' visits before the revision' + (r.fwdCount === 'start' ? ' (you\'re counting from the start of care, so the first visit after the revision is #' + (A + 1) + ')' : ''));
+        else if (g > A + fwd.length) warn.push('#' + n + ' is past the end of the plan (last visit is #' + (r.fwdCount === 'start' ? A + fwd.length : fwd.length) + ')');
+      });
+      if (warn.length) html += '<div style="color:#b00;margin-top:4px;"><b>Not placed:</b> ' + warn.join('; ') + '.</div>';
+      if (state.includeFinal !== false) html += '<div style="margin-top:4px;">The final anniversary exam on the last visit is added on its own (turn it off in the Patient section).</div>';
+    }
+    $('revFwdCheck').innerHTML = html;
+  }
+  // Fill the manual box with what the automatic rule would do (in the chosen numbering).
+  function copyAutoFwdExams() {
+    var r = state.revise, was = r.fwdMode;
+    r.fwdMode = 'auto';
+    var b = buildVisits();
+    r.fwdMode = was;
+    var A = b.actualCount;
+    r.fwdExams = b.visits.filter(function(v) { return !v.isActual && v.isReExam && !v.isAnniversary; })
+      .map(function(v) { return r.fwdCount === 'start' ? v.visitNum : v.visitNum - A; });
+    $('revFwdExams').value = r.fwdExams.join(', ');
+    recalc();
+  }
+  $('revPastExams').addEventListener('input', function() {
+    state.revise.pastEdited = true;
+    state.revise.pastExams = parseVisitNums(this.value);
+    refreshVisitRanges(); recalc();
+  });
+  ['revFwdAuto', 'revFwdManual'].forEach(function(id) {
+    $(id).addEventListener('change', function() {
+      state.revise.fwdMode = $('revFwdManual').checked ? 'manual' : 'auto';
+      // first switch to manual: start from the automatic placements so nothing silently disappears
+      if (state.revise.fwdMode === 'manual' && !$('revFwdExams').value.trim()) { copyAutoFwdExams(); return; }
+      recalc();
+    });
+  });
+  $('revFwdCount').addEventListener('change', function() {
+    // keep the same visits, just renumber what's in the box
+    var r = state.revise, A = reviseActualTotal(), old = r.fwdCount || 'start';
+    r.fwdCount = this.value;
+    if (old !== r.fwdCount) {
+      r.fwdExams = (r.fwdExams || []).map(function(n) { return r.fwdCount === 'start' ? n + A : n - A; }).filter(function(n) { return n > 0; });
+      $('revFwdExams').value = r.fwdExams.join(', ');
+    }
+    recalc();
+  });
+  $('revFwdExams').addEventListener('input', function() { state.revise.fwdExams = parseVisitNums(this.value); recalc(); });
+  $('revFwdCopyAuto').addEventListener('click', copyAutoFwdExams);
+  function syncReviseExamInputs() {
+    var r = state.revise;
+    $('revPastExams').value = (r.pastExams || []).join(', ');
+    $('revFwdAuto').checked = r.fwdMode !== 'manual'; $('revFwdManual').checked = r.fwdMode === 'manual';
+    $('revFwdCount').value = r.fwdCount || 'start';
+    $('revFwdExams').value = (r.fwdExams || []).join(', ');
+  }
+
   function renderReviseUI() {
     var on = state.revise.on;
     $('reviseOn').checked = on;
     $('reviseBody').style.display = on ? '' : 'none';
+    $('cardReviseExams').style.display = on ? '' : 'none';
+    $('revLenBox').style.display = on ? '' : 'none';
     $('cardPreset').style.display = on ? 'none' : '';
     if (on) {
       var w = state.revise.weeks, f = Math.floor(w / 4);
@@ -3711,11 +3905,98 @@
     }
     return w;
   }
+  // Closures (or a start-date change) entered AFTER revising shift which plan weeks fall before
+  // the revision date. Re-check every recalc so the completed periods always match the date.
+  function syncReviseWeeks() {
+    var r = state.revise;
+    if (!r || !r.on || !$('reviseDate').value) return;
+    var w = weeksBeforeDate($('reviseDate').value);
+    if (w === null) return;
+    w = Math.max(1, Math.min(r.origTotal || 1, w || 1));
+    if (w !== r.weeks) {
+      r.weeks = w;
+      r.rows = buildReviseRows(w, r.rows);
+      refreshPastExamDefault();
+      renderReviseUI();
+    }
+    applyRevLength();
+  }
+  // Revised plan length, in 4-week months. The LAST phase's weeks fill whatever the earlier
+  // phases don't use, so the plan always comes out to the chosen length. Blank = set weeks by hand.
+  function revTotalWeeks() {
+    var r = state.revise;
+    if (r.lenMonths == null) return null;
+    // untouched default = the original plan's exact length (it isn't always whole months)
+    if (r.lenExact && r.lenFrom === 'start') return r.origTotal || 0;
+    return r.lenMonths * 4 + (r.lenFrom === 'rev' ? (r.weeks || 0) : 0);
+  }
+  function phaseWeeksUsed(p) { return p.totalVisits ? Math.ceil(p.totalVisits / Math.max(1, p.freq || 1)) : (p.weeks || 0); }
+  function applyRevLength() {
+    var r = state.revise;
+    r.lenWarn = '';
+    var tot = revTotalWeeks();
+    if (!r.on || tot == null || !state.phases.length) { renderRevLenNote(); return; }
+    var li = state.phases.length - 1, last = state.phases[li];
+    var others = state.phases.slice(0, li).reduce(function(s2, p) { return s2 + phaseWeeksUsed(p); }, 0);
+    var want = tot - (r.weeks || 0) - others;
+    if (want < 1) { r.lenWarn = 'The earlier phases already use ' + others + ' weeks, which is more than the ' + Math.max(0, tot - (r.weeks || 0)) + ' weeks left in the chosen length. The last phase is set to 1 week; shorten the earlier phases or pick more months.'; want = 1; }
+    if (last.weeks !== want && !last.totalVisits) {
+      last.weeks = want;
+      if (!last.manualInterval) { var sp = examSpacing(phaseVisitTotal(last) - (last.examOffset || 0)); last.reExamInterval = sp.interval; last.examCount = sp.count; }
+      // update the boxes in place (re-drawing the phases would kick the cursor out of a box being typed in)
+      var wb = document.querySelector('#phaseRows input[data-idx="' + li + '"][data-field="weeks"]');
+      var ib = document.querySelector('#phaseRows input[data-idx="' + li + '"][data-field="reExamInterval"]');
+      if (wb) wb.value = want;
+      if (ib) ib.value = last.reExamInterval;
+    }
+    lockLastPhaseWeeks();
+    renderRevLenNote();
+  }
+  function lockLastPhaseWeeks() {
+    document.querySelectorAll('#phaseRows input[data-field="weeks"]').forEach(function(b) { b.disabled = false; b.title = ''; });
+    if (!state.revise.on || revTotalWeeks() == null) return;
+    var wb = document.querySelector('#phaseRows input[data-idx="' + (state.phases.length - 1) + '"][data-field="weeks"]');
+    if (wb) { wb.disabled = true; wb.title = 'Set by the revised plan length above. Clear the months box to type weeks by hand.'; }
+  }
+  function renderRevLenNote() {
+    var r = state.revise, box = $('revLenNote'); if (!box) return;
+    if (!r.on) { box.innerHTML = ''; return; }
+    var tot = revTotalWeeks(), done = r.weeks || 0;
+    if (tot == null) { box.innerHTML = 'No length set: type the weeks for each phase by hand.'; return; }
+    var left = Math.max(0, tot - done);
+    box.innerHTML = 'Total plan: ' + tot + ' weeks (' + done + ' done before the revision + ' + left + ' to go)' +
+      (r.lenExact && r.lenFrom === 'start' ? ', the same length as the original plan' : '') + '. ' +
+      (state.phases.length > 1 ? 'The last phase fills whatever the earlier phases don\'t use, so its weeks are set for you.' : 'The phase\'s weeks are set for you.') + ' Clear the months box to type weeks by hand.' +
+      (r.lenWarn ? '<br><b style="color:#b00;">' + r.lenWarn + '</b>' : '');
+  }
+  $('revLenMonths').addEventListener('input', function() {
+    var r = state.revise, v = parseInt(this.value, 10);
+    r.lenMonths = v > 0 ? v : null; r.lenExact = false;
+    if (r.lenMonths == null) lockLastPhaseWeeks();
+    recalc();
+  });
+  $('revLenFrom').addEventListener('change', function() {
+    var r = state.revise, A = r.weeks || 0;
+    // keep the same end point when switching how it's counted
+    var tot = revTotalWeeks();
+    r.lenFrom = this.value; r.lenExact = false;
+    if (tot != null) {
+      r.lenMonths = Math.max(1, Math.round((r.lenFrom === 'rev' ? tot - A : tot) / 4));
+      $('revLenMonths').value = r.lenMonths;
+    }
+    recalc();
+  });
+  function syncRevLenInputs() {
+    var r = state.revise;
+    $('revLenMonths').value = r.lenMonths != null ? r.lenMonths : '';
+    $('revLenFrom').value = r.lenFrom || 'start';
+  }
   function setReviseK(w) {
     var r = state.revise;
     w = Math.max(1, Math.min(r.origTotal || 1, w || 1));
     r.weeks = w;
     r.rows = buildReviseRows(w, r.rows);
+    refreshPastExamDefault();
     renderReviseUI(); recalc();
   }
   function enableRevise() {
@@ -3723,23 +4004,28 @@
     var r = state.revise, snap = origMonthCounts();
     if (!snap.weeks) { alert('Build the original plan first.'); $('reviseOn').checked = false; return; }
     if (!saneDate($('startDate').value)) { alert('Enter the plan start date first (the original start date).'); $('reviseOn').checked = false; return; }
-    r.origWeeks = snap.weeksData; r.origTotal = snap.weeks; r.origTx = snap.txByMonth;
+    r.origWeeks = snap.weeksData; r.origTotal = snap.weeks; r.origTx = snap.txByMonth; r.origExams = snap.examNums;
     r.origBolt = {}; r.makeup = {}; r.shortfalls = [];
+    r.pastEdited = false; r.pastExams = []; r.fwdMode = 'auto'; r.fwdCount = 'start'; r.fwdExams = [];
+    r.lenMonths = Math.max(1, Math.round(r.origTotal / 4)); r.lenExact = true; r.lenFrom = 'start';
     snap.weeksData.forEach(function(wd) { Object.keys(wd.bolts || {}).forEach(function(k) { r.origBolt[k] = (r.origBolt[k] || 0) + wd.bolts[k]; }); });
     r.saved = { phases: JSON.parse(JSON.stringify(state.phases)), presetLength: state.presetLength, presetVariant: state.presetVariant,
       xrayPlan: JSON.parse(JSON.stringify(state.xrayPlan)), incFindings: $('incFindings').checked };
-    var k = Math.min(4, r.origTotal);
+    // the revision date starts as today; the completed weeks are whatever falls before it
+    var todayStr = toISODate(new Date());
+    var kw = weeksBeforeDate(todayStr);
+    var k = Math.max(1, Math.min(r.origTotal, kw || 1));
     r.weeks = k;
     r.rows = buildReviseRows(k, null);
+    r.pastExams = defaultPastExams(); syncReviseExamInputs();
     // starter phase for the NEW schedule: the remaining weeks of the original plan at 2x/week (edit below)
-    state.phases = [tier(2, Math.max(4, snap.weeks - k))];
+    state.phases = [tier(2, Math.max(1, snap.weeks - k))];
     state.presetLength = CUSTOM_KEY; state.presetVariant = null;
     state.xrayPlan = { triggers: [], atFinal: true, finalAreas: (r.saved.xrayPlan && r.saved.xrayPlan.finalAreas) || 2 };
     $('incFindings').checked = false;
     r.on = true;
-    // start with the date of plan week k+1 (4 weeks in); change it to the real revision date
-    var d0 = addDays(gridStartFor($('startDate').value), 7 * (calendarWeekIndex(k + 1, parseSkipWeeks()) - 1));
-    $('reviseDate').value = toISODate(d0);
+    $('reviseDate').value = todayStr;
+    syncRevLenInputs();
     renderReviseUI(); renderPresetTree(); renderPhases(); renderXrayPlan(); recalc();
   }
   function disableRevise() {
@@ -3749,8 +4035,10 @@
       state.xrayPlan = r.saved.xrayPlan; $('incFindings').checked = r.saved.incFindings;
     }
     r.on = false; r.rows = []; r.orig = []; r.saved = null;
+    r.pastExams = []; r.pastEdited = false; r.fwdMode = 'auto'; r.fwdExams = []; r.fwdCount = 'start'; syncReviseExamInputs();
     renderReviseUI(); renderPresetTree(); renderPhases(); renderXrayPlan(); recalc();
   }
+  $('includeFinal').addEventListener('change', function() { state.includeFinal = this.checked; recalc(); });
   $('reviseOn').addEventListener('change', function() { if (this.checked) enableRevise(); else disableRevise(); });
   $('reviseDate').addEventListener('change', function() {
     var w = weeksBeforeDate(this.value);
