@@ -363,6 +363,14 @@
         <div><label>Visits available now (adj + re-exam combined)</label><input type="text" id="mainVisitCap" placeholder="Blank = unlimited"></div>
         <div><label>Visits per policy year, in total (used after a renewal)</label><input type="text" id="mainVisitTotal" placeholder="Blank = same as available"></div>
       </div>
+      <div class="row">
+        <div><label>Per-visit $ limit — most insurance pays per visit (optional)</label><input type="text" id="insPerVisitMax" placeholder="Blank = no per-visit limit"></div>
+        <div><label>Policy $ max remaining — optional</label><input type="text" id="insMaxRemaining" placeholder="Blank = no dollar limit"></div>
+      </div>
+      <div class="row">
+        <div><label>Policy $ max per policy year, in total (used after a renewal)</label><input type="text" id="insMaxTotal" placeholder="Blank = same as remaining"></div>
+        <div></div>
+      </div>
       <details class="more" id="insMore"><summary>More options — x-ray copay / coinsurance, out-of-pocket max, $0 allowed rule</summary>
         <div class="row">
           <div><label>X-ray copay ($) — optional</label><input type="text" id="copayXray" placeholder="Same as above"></div>
@@ -374,7 +382,7 @@
         <div class="checkbox-row"><input type="checkbox" id="deductibleAppliesToCopay"><label for="deductibleAppliesToCopay">Deductible also applies before the copay (always applies before coinsurance)</label></div>
         <div class="checkbox-row"><input type="checkbox" id="billFullIfZeroCore"><label for="billFullIfZeroCore">Bill full cash fee to patient when allowed amount is $0 (treat as not covered — unchecked means $0 allowed = patient owes $0)</label></div>
       </details>
-      <div class="hint">Coinsurance % is what the PATIENT pays (insurance covers the rest). <strong>A copay is never charged above the insurance-allowed amount for a line — if the copay is higher, the patient owes just the allowed amount.</strong> If x-ray coinsurance is filled in, x-rays use that % instead of any copay. The deductible is one running balance shared across adjustments, re-exams, x-rays, TX Phase, and any insurance-billed additional services — each month, the core plan claims it first, then that month's additional services. Once the visit cap is hit, adjustments, re-exams and x-rays all switch to self-pay together. Out-of-pocket max remaining tracks everything the patient pays against that amount; once it's used up, every insurance-billed line becomes $0. Cash fees are fixed office rates: adjustment $60, re-exam $50, x-ray $30 per area.</div>
+      <div class="hint">Coinsurance % is what the PATIENT pays (insurance covers the rest). <strong>A copay is never charged above the insurance-allowed amount for a line — if the copay is higher, the patient owes just the allowed amount.</strong> If x-ray coinsurance is filled in, x-rays use that % instead of any copay. The deductible is one running balance shared across adjustments, re-exams, x-rays, TX Phase, and any insurance-billed additional services — each month, the core plan claims it first, then that month's additional services. Once the visit cap is hit, adjustments, re-exams and x-rays all switch to self-pay together. Out-of-pocket max remaining tracks everything the patient pays against that amount; once it's used up, every insurance-billed line becomes $0. <strong>$ limits</strong> cap what insurance itself pays (allowed amount minus the patient's share): the per-visit limit caps each visit, the policy max caps the policy year. Each additional service has its own "counts toward" boxes for the per-visit limit and the policy max (TX chair: policy max only). Whatever insurance would have paid above a limit moves to the patient (never more than the allowed amount or the office fee), and doesn't count toward the out-of-pocket max. Once the policy max is used up, later visits switch to self-pay, the same as when the visit limit runs out. Cash fees are fixed office rates: adjustment $60, re-exam $50, x-ray $30 per area.</div>
       </div>
       <div class="tabpanel" id="tabRenew" style="display:none;">
       <div class="insurance-sub" style="border-top:none;margin-top:0;padding-top:0;">
@@ -418,6 +426,10 @@
               <div><label>Allowed: x-ray per area ($)</label><input type="text" id="rnFeeXray"></div>
             </div>
             <div class="row">
+              <div><label>Per-visit $ limit</label><input type="text" id="rnPerVisitMax" placeholder="Blank = same · none = no limit"></div>
+              <div><label>Policy $ max for the new year</label><input type="text" id="rnMax" placeholder="Blank = the total per year · none = no limit"></div>
+            </div>
+            <div class="row">
               <div><label>When the allowed amount is $0 (new policy)</label>
                 <select id="rnBillFull" style="width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:5px;font-size:13.5px;margin-bottom:10px;">
                   <option value="">Same as the starting policy</option>
@@ -459,6 +471,15 @@
           <div><label>Visits available now</label><input type="text" id="secCap" placeholder="Blank = unlimited"></div>
           <div><label>Visits per policy year, in total (used after a renewal)</label><input type="text" id="secCapTotal" placeholder="Blank = same as available"></div>
         </div>
+        <div class="row">
+          <div><label>Per-visit $ limit — most it pays per visit (optional)</label><input type="text" id="secPerVisitMax" placeholder="Blank = no per-visit limit"></div>
+          <div><label>Policy $ max remaining — optional</label><input type="text" id="secMaxRemaining" placeholder="Blank = no dollar limit"></div>
+        </div>
+        <div class="row">
+          <div><label>Policy $ max per policy year, in total (used after a renewal)</label><input type="text" id="secMaxTotal" placeholder="Blank = same as remaining"></div>
+          <div></div>
+        </div>
+
         <div id="secCobWrap">
           <div class="row">
             <div><label>Its coinsurance (%)</label><input type="text" id="secCoins" placeholder="0"></div>
@@ -473,7 +494,7 @@
           </div>
         </div>
         <div class="checkbox-row"><input type="checkbox" id="secBillsUncovered"><label for="secBillsUncovered">Also bill this plan for services the primary doesn't cover (e.g. Medicare doesn't cover exams, x-rays or additional services) — it acts as the PRIMARY on those lines, using its own deductible, copay/coinsurance and allowed amounts (fill those in below). Additional services and TX use their own settings and amounts.</label></div>
-        <div class="checkbox-row"><input type="checkbox" id="secBillsAfterCap"><label for="secBillsAfterCap">Also bill this plan for visits after the primary's visit limit is used up — adjustments, exams and x-rays then go to it as the PRIMARY, using its own allowed amounts, deductible, copay/coinsurance and visit limit (leave unchecked for Medicare supplements)</label></div>
+        <div class="checkbox-row"><input type="checkbox" id="secBillsAfterCap"><label for="secBillsAfterCap">Also bill this plan for visits after the primary's visit limit or policy $ max is used up — adjustments, exams and x-rays then go to it as the PRIMARY, using its own allowed amounts, deductible, copay/coinsurance and visit limit (leave unchecked for Medicare supplements)</label></div>
         <div class="checkbox-row" id="secCoversDedWrap"><input type="checkbox" id="secCoversDed" checked><label for="secCoversDed">Also pays the primary's deductible portion (Medigap Plans C/F; uncheck for Plan G/N, or if the secondary leaves the primary's deductible to the patient)</label></div>
       </div>
       </div>
@@ -524,6 +545,10 @@
               </div>
               <div class="row">
                 <div><label>Allowed: x-ray per area ($)</label><input type="text" id="snFeeXray"></div>
+                <div><label>Per-visit $ limit</label><input type="text" id="snPerVisitMax" placeholder="Blank = same · none = no limit"></div>
+              </div>
+              <div class="row">
+                <div><label>Policy $ max for the new year</label><input type="text" id="snMax" placeholder="Blank = the total per year · none = no limit"></div>
                 <div><label>Pays the primary's deductible portion?</label>
                   <select id="snCoversDed" style="width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:5px;font-size:13.5px;margin-bottom:10px;">
                     <option value="">Same as before</option><option value="yes">Yes</option><option value="no">No</option>
@@ -638,7 +663,7 @@
         key: c.key, label: c.label, cash: c.cash,
         active: false, segments: [freshSegment()],
         billingMode: 'selfpay',
-        allowedAmount: 0, copay: 0, coinsurancePct: 0, maxCoveredVisits: null, billFullIfZero: false, noExtraCharge: false
+        allowedAmount: 0, copay: 0, coinsurancePct: 0, maxCoveredVisits: null, billFullIfZero: false, noExtraCharge: false, countsToPerVisit: true, countsToMax: true
       };
     });
   }
@@ -647,7 +672,7 @@
     return {
       used: false,
       billingMode: 'selfpay',
-      allowedAmount: 0, copay: 0, coinsurancePct: 0, maxCoveredVisits: null, billFullIfZero: false, noExtraCharge: false,
+      allowedAmount: 0, copay: 0, coinsurancePct: 0, maxCoveredVisits: null, billFullIfZero: false, noExtraCharge: false, countsToMax: true,
       phases: [
         { num: 1, active: false, billMonth: 1 },
         { num: 2, active: false, billMonth: 1 },
@@ -1371,6 +1396,7 @@
     if (tx.billingMode === 'insurance') {
       sub.innerHTML =
         '<div class="insurance-sub">' +
+          '<div class="checkbox-row"><input type="checkbox" ' + (tx.countsToMax !== false ? 'checked' : '') + ' id="txCountsToMax"><label for="txCountsToMax">Counts toward the policy $ max (uncheck if the policy limit is for chiropractic visits only)</label></div>' +
           '<div class="row">' +
             '<div><label>Insurance allowed amt ($)</label><input type="number" min="0" step="0.01" value="' + tx.allowedAmount + '" id="txAllowed"></div>' +
             '<div><label>Copay ($)</label><input type="number" min="0" step="0.01" value="' + tx.copay + '" id="txCopay"></div>' +
@@ -1388,6 +1414,7 @@
       $('txMaxCovered').addEventListener('input', function() { var v = this.value.trim(); tx.maxCoveredVisits = v === '' ? null : (parseInt(v, 10) || 0); recalc(); });
       $('txBillFullIfZero').addEventListener('change', function() { tx.billFullIfZero = this.checked; recalc(); });
       $('txNoExtraCharge').addEventListener('change', function() { tx.noExtraCharge = this.checked; recalc(); });
+      $('txCountsToMax').addEventListener('change', function() { tx.countsToMax = this.checked; recalc(); });
     } else {
       sub.innerHTML = '';
     }
@@ -1433,6 +1460,8 @@
 
       var insHtml = b.billingMode === 'insurance'
         ? '<div class="insurance-sub">' +
+            '<div class="checkbox-row"><input type="checkbox" ' + (b.countsToPerVisit !== false ? 'checked' : '') + ' data-idx="' + bidx + '" data-field="countsToPerVisit" id="boltPV' + bidx + '"><label for="boltPV' + bidx + '">Counts toward the per-visit $ limit</label></div>' +
+            '<div class="checkbox-row"><input type="checkbox" ' + (b.countsToMax !== false ? 'checked' : '') + ' data-idx="' + bidx + '" data-field="countsToMax" id="boltMax' + bidx + '"><label for="boltMax' + bidx + '">Counts toward the policy $ max</label></div>' +
             '<div class="row">' +
               '<div><label>Insurance allowed amt ($)</label><input type="number" min="0" step="0.01" value="' + b.allowedAmount + '" data-idx="' + bidx + '" data-field="allowedAmount"></div>' +
               '<div><label>Copay ($)</label><input type="number" min="0" step="0.01" value="' + b.copay + '" data-idx="' + bidx + '" data-field="copay"></div>' +
@@ -1510,6 +1539,12 @@
     container.querySelectorAll('input[type=checkbox][data-field=billFullIfZero]').forEach(function(inp) {
       inp.addEventListener('change', function() {
         state.boltOns[+inp.getAttribute('data-idx')].billFullIfZero = inp.checked;
+        recalc();
+      });
+    });
+    container.querySelectorAll('input[type=checkbox][data-field=countsToPerVisit], input[type=checkbox][data-field=countsToMax]').forEach(function(inp) {
+      inp.addEventListener('change', function() {
+        state.boltOns[+inp.getAttribute('data-idx')][inp.getAttribute('data-field')] = inp.checked;
         recalc();
       });
     });
@@ -1839,12 +1874,17 @@
       return n;
     }
     function numOrNull(id) { var s = $(id).value.trim(); return s === '' ? null : Math.max(0, parseFloat(s) || 0); }
+    // $ limits: blank (or "none") = no limit -> null; otherwise a dollar amount.
+    function limitVal(id) { var s = $(id).value.trim(); if (s === '' || /^none$/i.test(s)) return null; return Math.max(0, parseFloat(s.replace(/[$,]/g, '')) || 0); }
+    // Renewal-tab version: blank = keep the given base; "none" = no limit.
+    function limitPick(id, base) { var s = $(id).value.trim(); if (s === '') return base; return limitVal(id); }
     var basePolicy = { coins: coinsurancePct, copay: copayGeneral, copayX: copayXray, coinsX: coinsXray, cap: mainVisitCap,
       adj: feeAdjAllowed, re: feeReExamAllowed, xr: feeXrayAllowedPerArea, ded: deductibleStart, oop: oopTracked ? runningOOP : null,
-      billFull: billFullIfZeroCore };
+      billFull: billFullIfZeroCore, pv: limitVal('insPerVisitMax'), max: limitVal('insMaxRemaining') };
     // After a renewal the visit allowance is the plan's FULL yearly total (when entered), not the
-    // visits that happened to be left at the start of care.
-    var laterBase = Object.assign({}, basePolicy, { cap: $('mainVisitTotal').value.trim() === '' ? basePolicy.cap : parseCap($('mainVisitTotal').value) });
+    // visits that happened to be left at the start of care. Same for the policy $ max.
+    var laterBase = Object.assign({}, basePolicy, { cap: $('mainVisitTotal').value.trim() === '' ? basePolicy.cap : parseCap($('mainVisitTotal').value),
+      max: limitPick('insMaxTotal', basePolicy.max) });
     function policyFor(y) {
       if (y === 0) return basePolicy;
       if (renewSame) return laterBase;
@@ -1858,10 +1898,37 @@
         cap: $('rnVisitCap').value.trim() === '' ? laterBase.cap : capRaw,
         adj: pick('rnFeeAdj', basePolicy.adj), re: pick('rnFeeReExam', basePolicy.re), xr: pick('rnFeeXray', basePolicy.xr),
         ded: pick('rnDeductible', basePolicy.ded), oop: oopNew !== null ? oopNew : basePolicy.oop,
-        billFull: $('rnBillFull').value === 'bill' ? true : ($('rnBillFull').value === 'writeoff' ? false : basePolicy.billFull)
+        billFull: $('rnBillFull').value === 'bill' ? true : ($('rnBillFull').value === 'writeoff' ? false : basePolicy.billFull),
+        pv: limitPick('rnPerVisitMax', basePolicy.pv), max: limitPick('rnMax', laterBase.max)
       };
     }
     var pendingDedPart = 0; // deductible dollars the primary consumed on the line just charged
+
+    // ---- primary $ limits (per visit / policy max) ----
+    var linePV = true, lineMax = true;           // does the line being billed count toward the per-visit limit / policy max?
+    var perVisitLimit = basePolicy.pv;           // current policy year's per-visit limit (null = none)
+    var runningMax = basePolicy.max;             // policy $ max left this policy year (null = none)
+    var maxTracked = basePolicy.max !== null || laterBase.max !== null || (renewMonth && !renewSame && limitVal('rnMax') !== null);
+    var pvTracked = basePolicy.pv !== null || (renewMonth && !renewSame && limitVal('rnPerVisitMax') !== null);
+    var limitShift = 0;                          // total $ moved to the patient by the primary's limits
+    var curVisitKey = null;                      // visit number of the line being billed (null = TX chair)
+    var visitInsPaid = {};                       // primary $ paid so far, per visit
+    function primaryMaxOut() { return runningMax !== null && runningMax < 0.005; }
+    // owed = what the patient owes on the line before limits. Returns the owed amount after
+    // the per-visit limit and policy max are applied to what insurance itself would pay.
+    function primaryLimit(allowed, cashFull, owed, useVisit) {
+      var vk = (useVisit && linePV) ? curVisitKey : null;
+      var useMax = lineMax && runningMax !== null;
+      if (!useMax && (perVisitLimit === null || vk === null)) return owed;
+      var insPays = Math.max(0, Math.min(allowed, cashFull) - owed);
+      var room = insPays;
+      if (perVisitLimit !== null && vk !== null) room = Math.min(room, Math.max(0, perVisitLimit - (visitInsPaid[vk] || 0)));
+      if (useMax) room = Math.min(room, runningMax);
+      if (vk !== null) visitInsPaid[vk] = (visitInsPaid[vk] || 0) + room;
+      if (useMax) runningMax = Math.max(0, runningMax - room);
+      limitShift += insPays - room;
+      return owed + (insPays - room);
+    }
 
     // ---- secondary insurance / Medicare supplement ----
     var secType = $('secType').value;
@@ -1875,9 +1942,11 @@
       ded: Math.max(0, parseFloat($('secDed').value) || 0), cap: parseCap($('secCap').value),
       coins: secNum('secCoins') || 0, copay: secNum('secCopay') || 0,
       adj: secNum('secFeeAdj'), re: secNum('secFeeReExam'), xr: secNum('secFeeXray'),
-      coversDed: $('secCoversDed').checked
+      coversDed: $('secCoversDed').checked,
+      pv: limitVal('secPerVisitMax'), max: limitVal('secMaxRemaining')
     };
-    var secLater = Object.assign({}, secBase, { cap: $('secCapTotal').value.trim() === '' ? secBase.cap : parseCap($('secCapTotal').value) });
+    var secLater = Object.assign({}, secBase, { cap: $('secCapTotal').value.trim() === '' ? secBase.cap : parseCap($('secCapTotal').value),
+      max: limitPick('secMaxTotal', secBase.max) });
     function secPolicyFor(y) {
       if (y === 0) return secBase;
       if (secSame) return secLater;
@@ -1890,7 +1959,8 @@
         cap: $('snCap').value.trim() === '' ? secLater.cap : parseCap($('snCap').value),
         coins: pickN('snCoins', secBase.coins), copay: pickN('snCopay', secBase.copay),
         adj: pickN('snFeeAdj', secBase.adj), re: pickN('snFeeReExam', secBase.re), xr: pickN('snFeeXray', secBase.xr),
-        coversDed: $('snCoversDed').value === 'yes' ? true : ($('snCoversDed').value === 'no' ? false : secBase.coversDed)
+        coversDed: $('snCoversDed').value === 'yes' ? true : ($('snCoversDed').value === 'no' ? false : secBase.coversDed),
+        pv: limitPick('snPerVisitMax', secBase.pv), max: limitPick('snMax', secLater.max)
       };
     }
     function secYearOf(d) {
@@ -1903,12 +1973,35 @@
       return n;
     }
     var secYear = 0, secYearState = {}, secPol = secPolicyFor(0), secDedRunning = secBase.ded, secVisitsUsed = 0, secVisitOK = true;
+    var secMaxRunning = secBase.max, secVisitPaid = {}, secLimitShift = 0;
+    var secMaxTracked = secActive && (secBase.max !== null || secLater.max !== null || (secRenewMonth && !secSame && limitVal('snMax') !== null));
+    function secMaxOut() { return secMaxRunning !== null && secMaxRunning < 0.005; }
+    // Caps a secondary payment by its per-visit limit and policy max.
+    function secLimit(pay) {
+      if (pay <= 0) return pay;
+      var vk = linePV ? curVisitKey : null, useMax = lineMax && secMaxRunning !== null;
+      var room = pay;
+      if (secPol.pv !== null && vk !== null) room = Math.min(room, Math.max(0, secPol.pv - (secVisitPaid[vk] || 0)));
+      if (useMax) room = Math.min(room, secMaxRunning);
+      if (vk !== null) secVisitPaid[vk] = (secVisitPaid[vk] || 0) + room;
+      if (useMax) secMaxRunning = Math.max(0, secMaxRunning - room);
+      secLimitShift += pay - room;
+      return room;
+    }
+    // Secondary billed as the PRIMARY on a line: its own charge, then its $ limits.
+    // Returns null when its policy max is already used up (the line becomes self-pay).
+    function secAsPrimary(allowed, copayAmt, coinsPct, noExtra, cashFull) {
+      if (lineMax && secMaxOut()) return null;
+      var owedC = Math.min(cashFull, secPrimaryCharge(allowed, copayAmt, coinsPct, noExtra));
+      var pays = Math.max(0, Math.min(allowed, cashFull) - owedC);
+      return owedC + (pays - secLimit(pays));
+    }
     function enterSecYear(y) {
       if (!secActive || y === secYear) return;
-      secYearState[secYear] = { ded: secDedRunning, visits: secVisitsUsed };
+      secYearState[secYear] = { ded: secDedRunning, visits: secVisitsUsed, max: secMaxRunning };
       var p = secPolicyFor(y), s = secYearState[y];
-      if (!s) s = { ded: p.ded, visits: 0 };
-      secDedRunning = s.ded;
+      if (!s) s = { ded: p.ded, visits: 0, max: p.max };
+      secDedRunning = s.ded; secMaxRunning = s.max;
       if (secResetVisits) secVisitsUsed = s.visits;
       secPol = p; secYear = y;
     }
@@ -1934,8 +2027,9 @@
       if (!secBillsAfterCapOn || !primaryCapOut) return null;
       var a = secAllowedFor(kind, cashFull, true);
       if (!(a > 0)) return null;
+      if (secMaxOut()) return null;
       if (!secCountVisit()) return null;
-      return Math.min(cashFull, secPrimaryCharge(a, secPol.copay, secPol.coins, false));
+      return secAsPrimary(a, secPol.copay, secPol.coins, false, cashFull);
     }
     // When the primary (e.g. Medicare) doesn't cover a line, the secondary can act as the
     // PRIMARY for it: its own deductible, copay / coinsurance and allowed amounts apply.
@@ -1954,8 +2048,9 @@
       if (!secBillsU) return null;
       var a = secAllowedFor(kind, cashFull, true);
       if (a === null || !(a > 0)) return null;
+      if (secMaxOut()) return null;
       if (!secCountVisit()) return null;
-      return Math.min(cashFull, secPrimaryCharge(a, secPol.copay, secPol.coins, false));
+      return secAsPrimary(a, secPol.copay, secPol.coins, false, cashFull);
     }
     // Returns how much of the patient's remaining balance on this line the secondary pays.
     function secondaryPays(owed, dedPart, kind, cashFull) {
@@ -1978,20 +2073,20 @@
         var primaryPaid = Math.max(0, primaryAllowed - owed);
         pay = Math.min(remaining, Math.max(0, (a - patientShare) - primaryPaid));
       }
-      return Math.max(0, Math.min(owed, pay));
+      return secLimit(Math.max(0, Math.min(owed, pay)));
     }
 
     function enterYears(d) { enterPolicyYear(policyYearOf(d)); enterSecYear(secYearOf(d)); }
     var curPolicyYear = 0, policyYearState = {};
     function enterPolicyYear(y) {
       if (y === curPolicyYear) return;
-      policyYearState[curPolicyYear] = { ded: runningDeductible, oop: runningOOP, main: mainInsuredCount, bolt: boltInsuredCount, tx: txInsuredCount };
+      policyYearState[curPolicyYear] = { ded: runningDeductible, oop: runningOOP, main: mainInsuredCount, bolt: boltInsuredCount, tx: txInsuredCount, max: runningMax };
       var p = policyFor(y), s = policyYearState[y];
       if (!s) {
         var freshBolt = {}; state.boltOns.forEach(function(b) { freshBolt[b.key] = 0; });
-        s = { ded: p.ded, oop: p.oop, main: 0, bolt: freshBolt, tx: 0 };
+        s = { ded: p.ded, oop: p.oop, main: 0, bolt: freshBolt, tx: 0, max: p.max };
       }
-      runningDeductible = s.ded; runningOOP = s.oop;
+      runningDeductible = s.ded; runningOOP = s.oop; runningMax = s.max; perVisitLimit = p.pv;
       if (renewResetVisits) { mainInsuredCount = s.main; boltInsuredCount = s.bolt; txInsuredCount = s.tx; }
       coinsurancePct = p.coins; copayGeneral = p.copay; copayXray = p.copayX; coinsXray = p.coinsX; mainVisitCap = p.cap;
       feeAdjAllowed = p.adj; feeReExamAllowed = p.re; feeXrayAllowedPerArea = p.xr; billFullIfZeroCore = p.billFull;
@@ -2067,10 +2162,14 @@
       if (bucket === 'insurance' && owed > cashFull) owed = cashFull;
       // A secondary / Medicare supplement picks up part of what the primary left the patient.
       var primaryOwed = owed, secPay = 0;
-      if (secSkip) { secPay = cashFull - owed; primaryOwed = cashFull; secSkip = false; }   // line was billed to the secondary as primary
-      else if (bucket === 'insurance' && kind) secPay = secondaryPays(owed, pendingDedPart, kind, cashFull);
+      // Line billed to the secondary as primary: owed is already the patient's share, and the
+      // rest is the secondary's contribution — don't subtract it from the patient a second time.
+      if (secSkip) { secPay = cashFull - owed; primaryOwed = cashFull; secSkip = false; }
+      else {
+        if (bucket === 'insurance' && kind) secPay = secondaryPays(owed, pendingDedPart, kind, cashFull);
+        owed = owed - secPay;
+      }
       pendingDedPart = 0;
-      owed = owed - secPay;
       m.subtotal += cashFull;
       if (bucket === 'insurance') { m.insuranceSavings += (cashFull - owed); m.insOwed += owed; m.secContrib = (m.secContrib || 0) + secPay; }
       else m.selfPayCash += cashFull;
@@ -2182,6 +2281,7 @@
       wr.visitsHere.forEach(function(v) {
         enterYears(weekStartDate(v.week));
         secVisitCounted = false; secVisitOK = true;
+        curVisitKey = v.visitNum; linePV = true; lineMax = true;
         if (v.isAnniversary) cm.hasAnniversary = true;
 
         // Free events (e.g. the pregnancy plan's post-due-date exam + x-ray) are fully
@@ -2207,8 +2307,10 @@
         // lines. So the cap is checked/consumed exactly once per visit, on whichever
         // main line we hit first, and every other main line on that same visit follows
         // that same insurance-vs-selfpay decision rather than re-checking the cap.
-        var visitCovered = hasInsurance && (mainVisitCap === null || mainInsuredCount < mainVisitCap);
-        primaryCapOut = hasInsurance && mainVisitCap !== null && mainInsuredCount >= mainVisitCap;
+        // A used-up policy $ max works like a used-up visit limit: the visit goes to self-pay
+        // (or to the secondary as primary, when that box is checked).
+        var visitCovered = hasInsurance && (mainVisitCap === null || mainInsuredCount < mainVisitCap) && !primaryMaxOut();
+        primaryCapOut = hasInsurance && ((mainVisitCap !== null && mainInsuredCount >= mainVisitCap) || primaryMaxOut());
         var visitExamOwed = 0;
 
         mainLines.forEach(function(type) {
@@ -2233,12 +2335,14 @@
               var combineVisit = copayGeneral > 0 && v.isReExam && feeAdjAllowed > 0 && feeReExamAllowed > 0;
               if (combineVisit && type === 'adjustment') {
                 var combinedOwed = chargeInsuranceLine(feeAdjAllowed + feeReExamAllowed * (v.reEvalUnits || 1), copayGeneral, coinsurancePct);
+                combinedOwed = primaryLimit(feeAdjAllowed + feeReExamAllowed * (v.reEvalUnits || 1), cashFull + CASH.reexam * (v.reEvalUnits || 1), combinedOwed, true);
                 owed = Math.min(combinedOwed, cashFull);
                 visitExamOwed = combinedOwed - owed;
               } else if (combineVisit && type === 'reexam') {
                 owed = visitExamOwed;
               } else {
                 owed = chargeInsuranceLine(allowed, copayGeneral * units, coinsurancePct);
+                owed = primaryLimit(allowed, cashFull, owed, true);
               }
               bucket = 'insurance';
             } else {
@@ -2264,6 +2368,7 @@
               var xCoins = coinsurancePct;
               if (coinsXray != null) { xCopay = 0; xCoins = coinsXray; }
               owed = chargeInsuranceLine(allowedX, xCopay, xCoins);
+              owed = primaryLimit(allowedX, cashFull, owed, true);
               bucket = 'insurance';
             } else {
               var acOwedX = secAfterCapOwed('xray', cashFull);
@@ -2281,14 +2386,20 @@
 
       txPhasesForMonth(monthIdx).forEach(function(p) {
         enterYears(weekStartDate(wr.weekStart));
+        curVisitKey = null;   // TX chair is billed by month, so no per-visit limit
+        linePV = false; lineMax = state.txPhase.countsToMax !== false;
         var cashFull = CASH.txPhase, owed, bucket;
         var txNotCovered = state.txPhase.billFullIfZero && state.txPhase.allowedAmount <= 0 && !state.txPhase.noExtraCharge;
-        if (state.txPhase.billingMode === 'selfpay' || txNotCovered) { owed = cashFull; bucket = 'selfpay'; }
+        var txMaxOut = lineMax && (secBillsU ? secMaxOut() : primaryMaxOut());
+        if (state.txPhase.billingMode === 'selfpay' || txNotCovered || txMaxOut) { owed = cashFull; bucket = 'selfpay'; }
         else {
           if (state.txPhase.maxCoveredVisits === null || txInsuredCount < state.txPhase.maxCoveredVisits) {
             txInsuredCount++;
-            if (secBillsU) { owed = Math.min(cashFull, secPrimaryCharge(state.txPhase.allowedAmount, state.txPhase.copay, state.txPhase.coinsurancePct, state.txPhase.noExtraCharge)); secSkip = true; }
-            else owed = chargeInsuranceLine(state.txPhase.allowedAmount, state.txPhase.copay, state.txPhase.coinsurancePct, state.txPhase.noExtraCharge);
+            if (secBillsU) { owed = secAsPrimary(state.txPhase.allowedAmount, state.txPhase.copay, state.txPhase.coinsurancePct, state.txPhase.noExtraCharge, cashFull); secSkip = true; }
+            else {
+              owed = chargeInsuranceLine(state.txPhase.allowedAmount, state.txPhase.copay, state.txPhase.coinsurancePct, state.txPhase.noExtraCharge);
+              owed = primaryLimit(state.txPhase.allowedAmount, cashFull, owed, false);
+            }
             bucket = 'insurance';
           } else { owed = cashFull; bucket = 'selfpay'; }
         }
@@ -2306,6 +2417,7 @@
         var lines = visitBoltOns[v.visitNum] || [];
         if (!lines.length) return;
         enterYears(weekStartDate(v.week));
+        curVisitKey = v.visitNum;
         var bm = boltMonths[monthIdx] = boltMonths[monthIdx] || newBoltMonth(monthIdx, wr.weekStart, wr.weekEnd);
         // A visit with multiple bolt-on services still counts once toward the visit
         // totals; it's an insurance visit if any of that visit's bolt-on lines were billed
@@ -2313,14 +2425,19 @@
         var visitHadInsuranceLine = false;
         lines.forEach(function(bi) {
           var b = state.boltOns[bi];
+          linePV = b.countsToPerVisit !== false; lineMax = b.countsToMax !== false;
           var cashFull = b.cash, owed, bucket;
           var boltNotCovered = b.billFullIfZero && b.allowedAmount <= 0 && !b.noExtraCharge;
-          if (b.billingMode === 'selfpay' || boltNotCovered) { owed = cashFull; bucket = 'selfpay'; }
+          var boltMaxOut = lineMax && (secBillsU ? secMaxOut() : primaryMaxOut());
+          if (b.billingMode === 'selfpay' || boltNotCovered || boltMaxOut) { owed = cashFull; bucket = 'selfpay'; }
           else {
             if (b.maxCoveredVisits === null || boltInsuredCount[b.key] < b.maxCoveredVisits) {
               boltInsuredCount[b.key]++;
-              if (secBillsU) { owed = Math.min(cashFull, secPrimaryCharge(b.allowedAmount, b.copay, b.coinsurancePct, b.noExtraCharge)); secSkip = true; }
-              else owed = chargeInsuranceLine(b.allowedAmount, b.copay, b.coinsurancePct, b.noExtraCharge);
+              if (secBillsU) { owed = secAsPrimary(b.allowedAmount, b.copay, b.coinsurancePct, b.noExtraCharge, cashFull); secSkip = true; }
+              else {
+                owed = chargeInsuranceLine(b.allowedAmount, b.copay, b.coinsurancePct, b.noExtraCharge);
+                owed = primaryLimit(b.allowedAmount, cashFull, owed, true);
+              }
               bucket = 'insurance';
             } else { owed = cashFull; bucket = 'selfpay'; }
           }
@@ -2370,7 +2487,9 @@
       combinedGrandTotal: combinedGrandTotal,
       discountPct: discountPct, hasInsurance: hasInsurance, hasSecondary: secActive,
       deductibleRemainingAfter: runningDeductible,
-      oopTracked: oopTracked, oopRemainingAfter: runningOOP
+      oopTracked: oopTracked, oopRemainingAfter: runningOOP,
+      maxTracked: hasInsurance && maxTracked, maxRemainingAfter: runningMax, pvTracked: hasInsurance && pvTracked, limitShift: limitShift,
+      secMaxTracked: secMaxTracked, secMaxRemainingAfter: secMaxRunning, secLimitShift: secLimitShift
     };
   }
 
@@ -2395,6 +2514,10 @@
 
     if (plan.hasInsurance) html += '<p style="color:#666;font-size:12.5px;">Deductible remaining at end of plan: ' + money(plan.deductibleRemainingAfter) + '.</p>';
     if (plan.hasInsurance && plan.oopTracked) html += '<p style="color:#666;font-size:12.5px;">Out-of-pocket max remaining at end of plan: ' + money(plan.oopRemainingAfter) + (plan.oopRemainingAfter <= 0 ? ' (met — remaining insurance-billed visits are $0 to the patient)' : '') + '.</p>';
+    if (plan.maxTracked) html += '<p style="color:#666;font-size:12.5px;">Policy $ max remaining at end of plan: ' + money(plan.maxRemainingAfter || 0) + (plan.maxRemainingAfter !== null && plan.maxRemainingAfter < 0.005 ? ' (used up — later visits switch to self-pay)' : '') + '.</p>';
+    if (plan.hasInsurance && plan.limitShift > 0.005) html += '<p style="color:#666;font-size:12.5px;">The primary\'s $ limits moved ' + money(plan.limitShift) + ' to the patient on insurance-billed lines.</p>';
+    if (plan.secMaxTracked) html += '<p style="color:#666;font-size:12.5px;">Secondary policy $ max remaining at end of plan: ' + money(plan.secMaxRemainingAfter || 0) + (plan.secMaxRemainingAfter !== null && plan.secMaxRemainingAfter < 0.005 ? ' (used up)' : '') + '.</p>';
+    if (plan.hasSecondary && plan.secLimitShift > 0.005) html += '<p style="color:#666;font-size:12.5px;">The secondary\'s $ limits left ' + money(plan.secLimitShift) + ' with the patient.</p>';
     html += '<p style="color:#666;font-size:12.5px;">Re-exams (incl. anniversary) at visit #: ' + plan.reExamVisitNums.join(', ') + '</p>';
     if (plan.xrayVisitNums.length) html += '<p style="color:#666;font-size:12.5px;">X-rays at visit #: ' + plan.xrayVisitNums.join(', ') + '</p>';
     html += '<p style="color:#666;font-size:12.5px;">Visit ' + (plan.totalVisits - 1) + ' = anniversary exam. Visit ' + plan.totalVisits + ' = final report visit (adjustment included).</p>';
@@ -2637,6 +2760,15 @@
     var visitTotal = $('mainVisitTotal').value.trim() === '' ? null : parseCap($('mainVisitTotal').value);
     // e.g. "8 visits available of 20 per year" (the total only shows when it differs)
     function visitsText(cap, total) { return cap + ' visits available' + (total !== null && total !== cap ? ' of ' + total + ' per year' : ''); }
+    // "$ limits" lines for a policy: per-visit limit, then policy max remaining (of the yearly total when it differs).
+    function limitLines(pvId, maxId, totalId) {
+      function lv(id) { var t = $(id).value.trim(); if (t === '' || /^none$/i.test(t)) return null; return Math.max(0, parseFloat(t.replace(/[$,]/g, '')) || 0); }
+      var out = [], pv = lv(pvId), mx = lv(maxId), tot = $(totalId).value.trim() === '' ? mx : lv(totalId);
+      var scope = '';
+      if (pv !== null) out.push('Insurance pays up to ' + money(pv) + ' per visit' + scope);
+      if (mx !== null) out.push('Policy max remaining: ' + money(mx) + (tot !== null && Math.abs(tot - mx) > 0.005 ? ' of ' + money(tot) + ' per year' : '') + scope);
+      return out;
+    }
 
     // Core chiropractic care only — bolt-on/additional services get their own
     // separate page (buildAdditionalServicesPage below), matching the office's
@@ -2842,6 +2974,8 @@
       if (v('rnCopayXray') !== '') lines.push('X-ray copay: ' + money(parseFloat(v('rnCopayXray')) || 0));
       if (v('rnCoinsXray') !== '') lines.push('X-ray coinsurance: ' + (parseFloat(v('rnCoinsXray')) || 0) + '%');
       if (v('rnOop') !== '') lines.push('Out-of-pocket max remaining: ' + money(parseFloat(v('rnOop')) || 0));
+      if (v('rnPerVisitMax') !== '') lines.push(/^none$/i.test(v('rnPerVisitMax')) ? 'No per-visit $ limit' : 'Insurance pays up to ' + money(parseFloat(v('rnPerVisitMax').replace(/[$,]/g, '')) || 0) + ' per visit');
+      if (v('rnMax') !== '') lines.push(/^none$/i.test(v('rnMax')) ? 'No policy $ max' : 'Policy max: ' + money(parseFloat(v('rnMax').replace(/[$,]/g, '')) || 0));
       if (includeAllowed) {
         var al = [];
         if (v('rnFeeAdj') !== '') al.push('Allowed adjustment: ' + money(parseFloat(v('rnFeeAdj')) || 0));
@@ -2858,8 +2992,9 @@
       var modeTxt = { balance: 'pays the remaining balance after the primary', pct: 'pays ' + (parseFloat(sv('secPct')) || 0) + '% of the remaining balance', cob: 'standard coordination of benefits' }[$('secMode').value];
       var out = [];
       out.push((sv('secName') ? escapeHtml(sv('secName')) + ' — ' : '') + modeTxt + (sv('secCap') !== '' ? ' — ' + (parseInt(sv('secCap'), 10) || 0) + ' visits available' + (sv('secCapTotal') !== '' && (parseInt(sv('secCapTotal'), 10) || 0) !== (parseInt(sv('secCap'), 10) || 0) ? ' of ' + (parseInt(sv('secCapTotal'), 10) || 0) + ' per year' : '') : ''));
+      limitLines('secPerVisitMax', 'secMaxRemaining', 'secMaxTotal').forEach(function(t) { out.push(t.replace('Insurance pays', 'Pays')); });
       if ($('secBillsUncovered').checked) out.push('Also billed for services the primary does not cover');
-      if ($('secBillsAfterCap').checked) out.push('Also billed for visits after the primary\'s visit limit is used up');
+      if ($('secBillsAfterCap').checked) out.push('Also billed for visits after the primary\'s visit or $ limit is used up');
       if ((parseFloat(sv('secDed')) || 0) > 0) out.push('Deductible remaining: ' + money(parseFloat(sv('secDed')) || 0));
       if ($('secMode').value !== 'cob') out.push($('secCoversDed').checked ? 'Also pays the primary\'s deductible portion' : 'Primary\'s deductible portion stays with the patient');
       else {
@@ -2889,6 +3024,8 @@
           if (sv('snCopay') !== '') nw.push('Copay: ' + money(parseFloat(sv('snCopay')) || 0));
           if (sv('snCoins') !== '') nw.push('Coinsurance: ' + (parseFloat(sv('snCoins')) || 0) + '%');
           if (sv('snCoversDed')) nw.push(sv('snCoversDed') === 'yes' ? 'Pays primary\'s deductible portion' : 'Primary\'s deductible portion stays with patient');
+          if (sv('snPerVisitMax') !== '') nw.push(/^none$/i.test(sv('snPerVisitMax')) ? 'No per-visit $ limit' : 'Pays up to ' + money(parseFloat(sv('snPerVisitMax').replace(/[$,]/g, '')) || 0) + ' per visit');
+          if (sv('snMax') !== '') nw.push(/^none$/i.test(sv('snMax')) ? 'No policy $ max' : 'Policy max: ' + money(parseFloat(sv('snMax').replace(/[$,]/g, '')) || 0));
           if (forSheet) {
             if (sv('snFeeAdj') !== '') nw.push('Allowed adjustment: ' + money(parseFloat(sv('snFeeAdj')) || 0));
             if (sv('snFeeReExam') !== '') nw.push('Allowed re-exam: ' + money(parseFloat(sv('snFeeReExam')) || 0));
@@ -2908,6 +3045,7 @@
           ($('copayXray').value.trim() !== '' ? '<div>X-ray copay: ' + money(parseFloat($('copayXray').value) || 0) + '</div>' : '') +
           ($('coinsXray').value.trim() !== '' ? '<div>X-ray coinsurance: ' + (parseFloat($('coinsXray').value) || 0) + '%</div>' : '') +
           (plan.oopTracked ? '<div>Out-of-pocket max remaining: ' + money(numVal('oopRemaining')) + '</div>' : '') +
+          limitLines('insPerVisitMax', 'insMaxRemaining', 'insMaxTotal').map(function(t) { return '<div>' + t + '</div>'; }).join('') +
           (renewText ? '<div>' + renewText + '</div>' : '') +
           (renewChangeLines(false).length ? '<div style="margin-top:4px;"><b>New policy year:</b></div>' + renewChangeLines(false).map(function(t) { return '<div>' + t + '</div>'; }).join('') : '') +
           (plan.hasSecondary ? '<div style="margin-top:6px;"><b>' + secHeading + ':</b></div>' + secPrintLines(false).map(function(t) { return '<div>' + t + '</div>'; }).join('') : '')
@@ -3329,6 +3467,7 @@
           ($('copayXray').value.trim() !== '' ? ' · X-ray copay ' + money(parseFloat($('copayXray').value) || 0) : '') +
           ($('coinsXray').value.trim() !== '' ? ' · X-ray coinsurance ' + (parseFloat($('coinsXray').value) || 0) + '%' : '') +
           (plan.oopTracked ? ' · Out-of-pocket max remaining ' + money(numVal('oopRemaining')) : '') +
+          limitLines('insPerVisitMax', 'insMaxRemaining', 'insMaxTotal').map(function(t) { return ' · ' + t; }).join('') +
           ' · Allowed: adjustment ' + money(numVal('feeAdjAllowed')) + ', re-exam ' + money(numVal('feeReExamAllowed')) + ', x-ray/area ' + money(numVal('feeXrayAllowedPerArea')) +
           (renewText ? ' · ' + renewText : '') +
           (renewChangeLines(true).length ? ' · New policy year — ' + renewChangeLines(true).join(' · ').replace(/&amp;/g, '&') : '') +
@@ -3379,10 +3518,12 @@
   ['patientName', 'startDate', 'practiceName', 'practicePhone', 'insurancePlanName',
    'feeAdjAllowed', 'feeReExamAllowed', 'feeXrayAllowedPerArea',
    'hasInsurance', 'deductibleRemaining', 'coinsurancePct', 'copayGeneral', 'copayXray', 'coinsXray', 'deductibleAppliesToCopay', 'mainVisitCap', 'mainVisitTotal', 'billFullIfZeroCore', 'oopRemaining', 'incFindings', 'incSheet',
-   'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll']
+   'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll',
+   'insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax']
     .forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
   var SEC_IDS = ['secType', 'secName', 'secMode', 'secPct', 'secDed', 'secCap', 'secCapTotal', 'secCoins', 'secCopay', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'secCoversDed', 'secBillsUncovered', 'secBillsAfterCap',
-    'secRenewMonth', 'secRenewDay', 'secRenewReset', 'secRenewSame', 'snName', 'snMode', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snFeeAdj', 'snFeeReExam', 'snFeeXray', 'snCoversDed'];
+    'secRenewMonth', 'secRenewDay', 'secRenewReset', 'secRenewSame', 'snName', 'snMode', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snFeeAdj', 'snFeeReExam', 'snFeeXray', 'snCoversDed',
+    'secPerVisitMax', 'secMaxRemaining', 'secMaxTotal', 'snPerVisitMax', 'snMax'];
   SEC_IDS.forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
   function syncSecUI() {
     var on = !!$('secType').value, mode = $('secMode').value;
@@ -3439,6 +3580,7 @@
     $('coinsurancePct').value = 0; $('copayGeneral').value = 0; $('copayXray').value = ''; $('coinsXray').value = '';
     $('deductibleAppliesToCopay').checked = false; $('mainVisitCap').value = ''; $('mainVisitTotal').value = ''; $('secCapTotal').value = '';
     $('billFullIfZeroCore').checked = false; $('oopRemaining').value = '';
+    ['insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax', 'secPerVisitMax', 'secMaxRemaining', 'secMaxTotal', 'snPerVisitMax', 'snMax'].forEach(function(id) { $(id).value = ''; });
     $('renewMonth').value = ''; $('renewDay').value = 1; $('renewReset').checked = true; $('renewSame').checked = true;
     $('rnBillFull').value = '';
     ['rnPlanName', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray'].forEach(function(id) { $(id).value = ''; });
