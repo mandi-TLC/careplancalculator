@@ -336,30 +336,30 @@
       </div>
       <div class="row">
         <div><label>Deductible remaining ($)</label><input type="number" id="deductibleRemaining" value="0" min="0" step="0.01"></div>
+        <div><label>Deductible after renewal — full yearly amount ($)</label><input type="text" id="mainDeductibleTotal" placeholder="Blank = same as remaining"></div>
+      </div>
+      <div class="row">
         <div><label>Coinsurance (%) — patient's share</label><input type="number" id="coinsurancePct" value="0" min="0" max="100" step="0.1"></div>
-      </div>
-      <div class="row">
-        <div><label>Deductible per policy year, in total (used after a renewal)</label><input type="text" id="mainDeductibleTotal" placeholder="Blank = same as remaining"></div>
-        <div></div>
-      </div>
-      <div class="row">
         <div><label>Copay ($) — adjustments &amp; re-exams</label><input type="number" id="copayGeneral" value="0" min="0" step="0.01"></div>
-        <div><label>Allowed: adjustment ($)</label><input type="number" id="feeAdjAllowed" value="0" min="0" step="0.01"></div>
       </div>
       <div class="row">
+        <div><label>Allowed: adjustment ($)</label><input type="number" id="feeAdjAllowed" value="0" min="0" step="0.01"></div>
         <div><label>Allowed: re-exam ($)</label><input type="number" id="feeReExamAllowed" value="0" min="0" step="0.01"></div>
+      </div>
+      <div class="row">
         <div><label>Allowed: x-ray per area ($)</label><input type="number" id="feeXrayAllowedPerArea" value="0" min="0" step="0.01"></div>
+        <div></div>
       </div>
       <div class="row">
         <div><label>Visits available now (adj + re-exam combined)</label><input type="text" id="mainVisitCap" placeholder="Blank = unlimited"></div>
         <div><label>Visits per policy year, in total (used after a renewal)</label><input type="text" id="mainVisitTotal" placeholder="Blank = same as available"></div>
       </div>
       <div class="row">
-        <div><label>Per-visit $ limit — most insurance pays per visit (optional)</label><input type="text" id="insPerVisitMax" placeholder="Blank = no per-visit limit"></div>
         <div><label>Policy $ max remaining — optional</label><input type="text" id="insMaxRemaining" placeholder="Blank = no dollar limit"></div>
+        <div><label>Policy $ max per year (used after a renewal)</label><input type="text" id="insMaxTotal" placeholder="Blank = same as remaining"></div>
       </div>
       <div class="row">
-        <div><label>Policy $ max per policy year, in total (used after a renewal)</label><input type="text" id="insMaxTotal" placeholder="Blank = same as remaining"></div>
+        <div><label>Per-visit $ limit — most insurance pays per visit (optional)</label><input type="text" id="insPerVisitMax" placeholder="Blank = no per-visit limit"></div>
         <div></div>
       </div>
       <details class="more" id="insMore"><summary>More options — x-ray copay / coinsurance, out-of-pocket max, $0 allowed rule</summary>
