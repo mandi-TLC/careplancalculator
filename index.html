@@ -339,6 +339,10 @@
         <div><label>Coinsurance (%) — patient's share</label><input type="number" id="coinsurancePct" value="0" min="0" max="100" step="0.1"></div>
       </div>
       <div class="row">
+        <div><label>Deductible per policy year, in total (used after a renewal)</label><input type="text" id="mainDeductibleTotal" placeholder="Blank = same as remaining"></div>
+        <div></div>
+      </div>
+      <div class="row">
         <div><label>Copay ($) — adjustments &amp; re-exams</label><input type="number" id="copayGeneral" value="0" min="0" step="0.01"></div>
         <div><label>Allowed: adjustment ($)</label><input type="number" id="feeAdjAllowed" value="0" min="0" step="0.01"></div>
       </div>
@@ -386,7 +390,7 @@
         </div>
         <div id="renewDetails" style="display:none;">
           <div class="checkbox-row"><input type="checkbox" id="renewReset" checked><label for="renewReset">Reset the insurance visits at renewal (use the visit allowance again in the new policy year)</label></div>
-          <div class="checkbox-row"><input type="checkbox" id="renewSame" checked><label for="renewSame">Policy details remain the same after renewal (deductible and out-of-pocket max start over at the amounts entered above)</label></div>
+          <div class="checkbox-row"><input type="checkbox" id="renewSame" checked><label for="renewSame">Policy details remain the same after renewal (deductible starts over at the full yearly deductible entered above; out-of-pocket max at the amount above)</label></div>
           <div id="renewFields" style="display:none;">
             <div class="hint" style="margin-top:0;">New policy year — leave any box blank to keep the amount entered above.</div>
             <div class="row">
@@ -1612,6 +1616,13 @@
     var s = (str || '').trim();
     return s === '' ? null : (parseInt(s, 10) || 0);
   }
+  // Printed line for the full yearly deductible used after a renewal (only when it applies).
+  function newYearDedText() {
+    var raw = $('mainDeductibleTotal').value.trim().replace(/[$,]/g, '');
+    if (!$('renewMonth').value || raw === '') return '';
+    if (!$('renewSame').checked && $('rnDeductible').value.trim() !== '') return '';
+    return 'Deductible after renewal: ' + money(Math.max(0, parseFloat(raw) || 0));
+  }
   function numVal(id) { return Math.max(0, parseFloat($(id).value) || 0); }
 
   // ---- schedule builder ----
@@ -1924,6 +1935,23 @@
       var rs = new Date(planStartStr + 'T00:00:00');
       return d < rs ? rs : d;
     }
+    // Visits only know their plan week, not their weekday. To decide which policy year a
+    // visit falls in, spread a week's visits across its 7 days (first visit on the week's
+    // first day, e.g. 3x/week = days 0, 2, 4). Without this, every visit in a week that
+    // straddles the renewal date was billed to the OLD policy year.
+    var visitsInWeek = {}, visitSlot = {};
+    built.visits.forEach(function(v) {
+      var a = visitsInWeek[v.week] = visitsInWeek[v.week] || [];
+      visitSlot[v.visitNum] = a.length; a.push(v.visitNum);
+    });
+    function visitDate(v) {
+      var ws = weekStartDate(v.week);
+      if (!ws) return null;
+      var k = (visitsInWeek[v.week] || []).length || 1;
+      var d = new Date(ws.getTime());
+      d.setDate(d.getDate() + Math.floor((visitSlot[v.visitNum] || 0) * 7 / k));
+      return d;
+    }
     // policy year 0 = before the first renewal after the start date, 1 = after it, ...
     function policyYearOf(d) {
       if (!renewMonth || !d || !saneDate(planStartStr)) return 0;
@@ -1944,7 +1972,10 @@
       billFull: billFullIfZeroCore, pv: limitVal('insPerVisitMax'), max: limitVal('insMaxRemaining') };
     // After a renewal the visit allowance is the plan's FULL yearly total (when entered), not the
     // visits that happened to be left at the start of care. Same for the policy $ max.
+    // Same for the deductible: the new year starts at the FULL yearly deductible, not what was left.
+    var dedTotalRaw = $('mainDeductibleTotal').value.trim().replace(/[$,]/g, '');
     var laterBase = Object.assign({}, basePolicy, { cap: $('mainVisitTotal').value.trim() === '' ? basePolicy.cap : parseCap($('mainVisitTotal').value),
+      ded: dedTotalRaw === '' ? basePolicy.ded : Math.max(0, parseFloat(dedTotalRaw) || 0),
       max: limitPick('insMaxTotal', basePolicy.max) });
     function policyFor(y) {
       if (y === 0) return basePolicy;
@@ -1958,7 +1989,7 @@
         coinsX: numOrNull('rnCoinsXray') !== null ? Math.min(100, numOrNull('rnCoinsXray')) : basePolicy.coinsX,
         cap: $('rnVisitCap').value.trim() === '' ? laterBase.cap : capRaw,
         adj: pick('rnFeeAdj', basePolicy.adj), re: pick('rnFeeReExam', basePolicy.re), xr: pick('rnFeeXray', basePolicy.xr),
-        ded: pick('rnDeductible', basePolicy.ded), oop: oopNew !== null ? oopNew : basePolicy.oop,
+        ded: pick('rnDeductible', laterBase.ded), oop: oopNew !== null ? oopNew : basePolicy.oop,
         billFull: $('rnBillFull').value === 'bill' ? true : ($('rnBillFull').value === 'writeoff' ? false : basePolicy.billFull),
         pv: limitPick('rnPerVisitMax', basePolicy.pv), max: limitPick('rnMax', laterBase.max)
       };
@@ -2340,7 +2371,7 @@
       var cm = coreMonths[monthIdx] = coreMonths[monthIdx] || newCoreMonth(monthIdx, wr.weekStart, wr.weekEnd);
 
       wr.visitsHere.forEach(function(v) {
-        enterYears(weekStartDate(v.week));
+        enterYears(visitDate(v));
         secVisitCounted = false; secVisitOK = true;
         curVisitKey = v.visitNum; linePV = true; lineMax = true;
         if (v.isAnniversary) cm.hasAnniversary = true;
@@ -2477,7 +2508,7 @@
       wr.visitsHere.forEach(function(v) {
         var lines = visitBoltOns[v.visitNum] || [];
         if (!lines.length) return;
-        enterYears(weekStartDate(v.week));
+        enterYears(visitDate(v));
         curVisitKey = v.visitNum;
         var bm = boltMonths[monthIdx] = boltMonths[monthIdx] || newBoltMonth(monthIdx, wr.weekStart, wr.weekEnd);
         // A visit with multiple bolt-on services still counts once toward the visit
@@ -3034,7 +3065,7 @@
       function v(id) { return $(id).value.trim(); }
       var head = (v('rnPlanName') ? escapeHtml(v('rnPlanName')) : '') + (v('rnVisitCap') !== '' ? (v('rnPlanName') ? ' — ' : '') + (parseInt(v('rnVisitCap'), 10) || 0) + ' visits allowed' : '');
       if (head) lines.push(head);
-      if (v('rnDeductible') !== '') lines.push('Deductible remaining: ' + money(parseFloat(v('rnDeductible')) || 0));
+      if (v('rnDeductible') !== '') lines.push('Deductible: ' + money(parseFloat(v('rnDeductible')) || 0));
       var cc = [];
       if (v('rnCopay') !== '') cc.push('Copay: ' + money(parseFloat(v('rnCopay')) || 0));
       if (v('rnCoins') !== '') cc.push('Coinsurance: ' + (parseFloat(v('rnCoins')) || 0) + '%');
@@ -3109,6 +3140,7 @@
       (plan.hasInsurance
         ? '<div>' + (insurancePlanName ? escapeHtml(insurancePlanName) : 'On file') + (visitCap !== null ? ' — ' + visitsText(visitCap, visitTotal) : '') + '</div>' +
           '<div>Deductible remaining at start: ' + money(numVal('deductibleRemaining')) + '</div>' +
+          (newYearDedText() ? '<div>' + newYearDedText() + '</div>' : '') +
           '<div>Copay: ' + money(numVal('copayGeneral')) + ' · Coinsurance: ' + ($('coinsurancePct').value || 0) + '%</div>' +
           ($('copayXray').value.trim() !== '' ? '<div>X-ray copay: ' + money(parseFloat($('copayXray').value) || 0) + '</div>' : '') +
           ($('coinsXray').value.trim() !== '' ? '<div>X-ray coinsurance: ' + (parseFloat($('coinsXray').value) || 0) + '%</div>' : '') +
@@ -3531,7 +3563,7 @@
       var sheetNotes = [];
       if (plan.hasInsurance) {
         sheetNotes.push('Insurance' + (insurancePlanName ? ': ' + insurancePlanName : '') + (visitCap !== null ? ' — ' + visitsText(visitCap, visitTotal) : '') +
-          ' · Deductible remaining at start ' + money(numVal('deductibleRemaining')) + ' · Copay ' + money(numVal('copayGeneral')) + ' · Coinsurance ' + ($('coinsurancePct').value || 0) + '%' +
+          ' · Deductible remaining at start ' + money(numVal('deductibleRemaining')) + (newYearDedText() ? ' · ' + newYearDedText() : '') + ' · Copay ' + money(numVal('copayGeneral')) + ' · Coinsurance ' + ($('coinsurancePct').value || 0) + '%' +
           ($('copayXray').value.trim() !== '' ? ' · X-ray copay ' + money(parseFloat($('copayXray').value) || 0) : '') +
           ($('coinsXray').value.trim() !== '' ? ' · X-ray coinsurance ' + (parseFloat($('coinsXray').value) || 0) + '%' : '') +
           (plan.oopTracked ? ' · Out-of-pocket max remaining ' + money(numVal('oopRemaining')) : '') +
@@ -3588,7 +3620,7 @@
 
   ['patientName', 'startDate', 'practiceName', 'practicePhone', 'insurancePlanName',
    'feeAdjAllowed', 'feeReExamAllowed', 'feeXrayAllowedPerArea',
-   'hasInsurance', 'deductibleRemaining', 'coinsurancePct', 'copayGeneral', 'copayXray', 'coinsXray', 'deductibleAppliesToCopay', 'mainVisitCap', 'mainVisitTotal', 'billFullIfZeroCore', 'oopRemaining', 'incFindings', 'incSheet',
+   'hasInsurance', 'deductibleRemaining', 'mainDeductibleTotal', 'coinsurancePct', 'copayGeneral', 'copayXray', 'coinsXray', 'deductibleAppliesToCopay', 'mainVisitCap', 'mainVisitTotal', 'billFullIfZeroCore', 'oopRemaining', 'incFindings', 'incSheet',
    'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll',
    'insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax']
     .forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
@@ -3648,7 +3680,7 @@
     state.includeFinal = true; $('includeFinal').checked = true; $('incFindings').checked = true;
     $('patientName').value = ''; $('startDate').value = '';
     $('insurancePlanName').value = '';
-    $('hasInsurance').checked = false; $('deductibleRemaining').value = 0;
+    $('hasInsurance').checked = false; $('deductibleRemaining').value = 0; $('mainDeductibleTotal').value = '';
     $('coinsurancePct').value = 0; $('copayGeneral').value = 0; $('copayXray').value = ''; $('coinsXray').value = '';
     $('deductibleAppliesToCopay').checked = false; $('mainVisitCap').value = ''; $('mainVisitTotal').value = ''; $('secCapTotal').value = '';
     $('billFullIfZeroCore').checked = false; $('oopRemaining').value = '';
@@ -3673,6 +3705,8 @@
     if (state.presetLength === PREGNANCY_KEY && !state.dueDate) w.push('Pregnancy plan has no due date.');
     if ($('hasInsurance').checked && !num('feeAdjAllowed') && !num('feeReExamAllowed') && !num('feeXrayAllowedPerArea')) w.push('Insurance is on but every allowed amount is $0.');
     if ($('renewMonth').value && !$('startDate').value) w.push('A policy renewal is set but there is no start date, so it cannot be placed.');
+    if ($('hasInsurance').checked && $('renewMonth').value && !$('mainDeductibleTotal').value.trim() && ($('renewSame').checked || !$('rnDeductible').value.trim()) && num('deductibleRemaining') > 0)
+      w.push('The policy renews but no full yearly deductible is entered, so the new year uses the deductible remaining amount.');
     if ($('secRenewMonth').value && !$('startDate').value) w.push('A secondary renewal is set but there is no start date.');
     if ($('hasInsurance').checked && $('secType').value && !num('secFeeAdj') && !$('secFeeAdj').value && !num('feeAdjAllowed')) w.push('Secondary is on but the primary adjustment allowed amount is $0.');
     return w;
