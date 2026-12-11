@@ -294,6 +294,9 @@
     <div class="card" id="cardPreset">
       <h2>Care plan preset</h2>
       <div class="hint">Pick the doctor's recommended plan to pre-fill the phases and x-ray timing below. Insurance, bolt-ons, and SAVINGS are still entered manually for every plan. Switching presets overwrites the phases/x-ray sections — any manual edits made below will be replaced.</div>
+      <label style="display:block;margin-bottom:4px;">Phase of care</label>
+      <div id="presetPhaseRow" class="savings-grid" style="margin-bottom:10px;"></div>
+      <label id="presetLengthLabel" style="display:block;margin-bottom:4px;">Length of care</label>
       <div id="presetLengthRow" class="savings-grid" style="margin-bottom:10px;"></div>
       <div id="presetVariantRow" class="savings-grid"></div>
       <div id="presetDueDateRow"></div>
@@ -482,7 +485,9 @@
           </div>
           <div class="row">
             <div><label>Allowed: x-ray per area ($)</label><input type="text" id="secFeeXray" placeholder="Blank = same as primary"></div>
+            <div><label>Separate x-ray copay ($) — only if this plan charges one</label><input type="text" id="secCopayXray" placeholder="Blank = x-rays share the visit copay"></div>
           </div>
+          <div class="hint" style="margin-top:0;">The copay above is charged once per visit. When an exam and x-rays (or an adjustment) on the same visit are billed to this plan, the patient owes one copay for the visit, not one per service. Fill in the separate x-ray copay only for the rare plan that charges its own copay on x-rays.</div>
         </div>
         <div class="checkbox-row"><input type="checkbox" id="secBillsUncovered"><label for="secBillsUncovered">Also bill this plan for services the primary doesn't cover (e.g. Medicare doesn't cover exams, x-rays or additional services) — it acts as the PRIMARY on those lines, using its own deductible, copay/coinsurance and allowed amounts (fill those in below). Additional services and TX use their own settings and amounts.</label></div>
         <div class="checkbox-row"><input type="checkbox" id="secBillsAfterCap"><label for="secBillsAfterCap">Also bill this plan for visits after the primary's visit limit or policy $ max is used up — adjustments, exams and x-rays then go to it as the PRIMARY, using its own allowed amounts, deductible, copay/coinsurance and visit limit (leave unchecked for Medicare supplements)</label></div>
@@ -529,6 +534,10 @@
               <div class="row">
                 <div><label>Its coinsurance (%)</label><input type="text" id="snCoins"></div>
                 <div><label>Its copay ($)</label><input type="text" id="snCopay"></div>
+              </div>
+              <div class="row">
+                <div><label>Separate x-ray copay ($) — blank = no change</label><input type="text" id="snCopayXray"></div>
+                <div></div>
               </div>
               <div class="row">
                 <div><label>Allowed: adjustment ($)</label><input type="text" id="snFeeAdj"></div>
@@ -965,11 +974,17 @@
     boltOns: freshBoltOns(),
     txPhase: freshTxPhase(),
     presetLength: null, presetVariant: null, dueDate: null, pregExams: {},
+    // Phase of care picked first: 'initial', 'cont' (continued corrective) or 'maint' (maintenance).
+    // It decides the page titles, the timeframe heading and which findings page prints.
+    carePhase: 'initial', contMonths: 12, contFreq: 1, maintMonths: 12, maintEvery: 2,
     // Revised plan: completed months come from actual visit counts, later months from the new phases.
     revise: { on: false, rows: [], orig: [], saved: null },
     includeFinal: true
   };
-  function phaseVisitTotal(ph) { return ph.eow ? Math.ceil((ph.weeks || 0) / 2) : (ph.freq || 0) * (ph.weeks || 0); }
+  // eow phases see 1 visit every everyWeeks weeks (2 = every other week, 3 = every 3 weeks).
+  function eowEvery(ph) { return ph.everyWeeks === 3 ? 3 : 2; }
+  function eowLabel(ph) { return eowEvery(ph) === 3 ? '1x every 3 weeks' : '1x every other week'; }
+  function phaseVisitTotal(ph) { return ph.eow ? Math.ceil((ph.weeks || 0) / eowEvery(ph)) : (ph.freq || 0) * (ph.weeks || 0); }
 
   // ---- care plan preset tree ----
   var PREGNANCY_KEY = '__pregnancy__', BABY_KEY = '__baby__', CUSTOM_KEY = '__custom__';
@@ -981,6 +996,27 @@
   // Maintenance care: one visit every other week for 48 weeks = 24 visits (exam at visit
   // 12, anniversary exam + x-ray on visit 24) plus the report visit = 25 adjustments.
   var MAINT_PRESET_PLAN = preset([{ freq: 1, weeks: 48, reExamInterval: 12, eow: true }], [], true, 2);
+  // Continued corrective care: X months at 1x or 2x/week. Exams every 3 months (every 12
+  // visits at 1x, 24 at 2x), the anniversary exam on the last visit. X-rays at the
+  // anniversary exam, plus any exam on a 6-month mark before the end (so 12 months =
+  // x-rays at exam #2 and the anniversary, same as before; 6 months = anniversary only).
+  function buildContinuedPlan() {
+    var m = Math.max(1, state.contMonths || 12), f = state.contFreq === 2 ? 2 : 1, trig = [];
+    for (var k = 2; 3 * k < m; k += 2) trig.push({ reExamNumber: k, areas: 2 });
+    return preset([{ freq: f, weeks: m * 4, reExamInterval: 12 * f }], trig, true, 2);
+  }
+  // Maintenance: X months at 1 visit every 2 or 3 weeks. Exams about every 6 months
+  // (every 12 visits at every-other-week, 8 at every-3-weeks), anniversary exam + x-ray
+  // on the last visit.
+  function buildMaintPlan() {
+    var m = Math.max(1, state.maintMonths || 12), n = state.maintEvery === 3 ? 3 : 2;
+    return preset([{ freq: 1, weeks: m * 4, reExamInterval: n === 3 ? 8 : 12, eow: true, everyWeeks: n }], [], true, 2);
+  }
+  var CARE_PHASES = [
+    { key: 'initial', label: 'Initial care' },
+    { key: 'cont', label: 'Continued care' },
+    { key: 'maint', label: 'Maintenance care' }
+  ];
   var PRESET_TOP_LEVEL = [
     { key: '4mo', label: '4-Month' },
     { key: '6mo', label: '6-Month' },
@@ -988,8 +1024,6 @@
     { key: '12mo', label: '12-Month' },
     { key: BABY_KEY, label: 'Baby (12 weeks)' },
     { key: PREGNANCY_KEY, label: 'Pregnancy' },
-    { key: CONTINUED_KEY, label: 'Continued Care (12 mo)' },
-    { key: MAINT_KEY, label: 'Maintenance (12 mo)' },
     { key: CUSTOM_KEY, label: 'Build my own' }
   ];
 
@@ -1002,6 +1036,16 @@
     };
   }
 
+  function selectCarePhase(ph) {
+    if (state.carePhase === ph) return;
+    state.carePhase = ph;
+    if (ph === 'cont') { selectPresetLength(CONTINUED_KEY); return; }
+    if (ph === 'maint') { selectPresetLength(MAINT_KEY); return; }
+    // Initial: nothing is pre-filled until a length is picked.
+    state.presetLength = null; state.presetVariant = null;
+    renderPresetTree(); renderPhases(); recalc();
+  }
+
   function selectPresetLength(key) {
     state.presetLength = key;
     state.presetVariant = null;
@@ -1009,7 +1053,7 @@
       applyPresetPlan(BABY_PRESET_PLAN);
       state.skipWeeks = state.skipWeeks.filter(function(sw) { return !sw.autoPregnancy; });
     } else if (key === CONTINUED_KEY || key === MAINT_KEY) {
-      applyPresetPlan(key === MAINT_KEY ? MAINT_PRESET_PLAN : CONTINUED_PRESET_PLAN);
+      applyPresetPlan(key === MAINT_KEY ? buildMaintPlan() : buildContinuedPlan());
       state.skipWeeks = state.skipWeeks.filter(function(sw) { return !sw.autoPregnancy; });
     } else if (key === CUSTOM_KEY) {
       // leave state.phases/xrayPlan exactly as they are — just exit preset bookkeeping
@@ -1075,8 +1119,20 @@
   }
 
   function renderPresetTree() {
+    var phaseRow = $('presetPhaseRow');
+    phaseRow.innerHTML = '';
+    CARE_PHASES.forEach(function(opt) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'savings-btn' + (state.carePhase === opt.key ? ' active' : '');
+      btn.textContent = opt.label;
+      btn.addEventListener('click', function() { selectCarePhase(opt.key); });
+      phaseRow.appendChild(btn);
+    });
     var lengthRow = $('presetLengthRow');
     lengthRow.innerHTML = '';
+    if (state.carePhase === 'cont' || state.carePhase === 'maint') { renderLaterCareControls(); return; }
+    $('presetLengthLabel').textContent = 'Length of care';
     PRESET_TOP_LEVEL.forEach(function(opt) {
       var btn = document.createElement('button');
       btn.type = 'button';
@@ -1102,14 +1158,6 @@
         btn.addEventListener('click', function() { selectPresetVariant(vk); });
         variantRow.appendChild(btn);
       });
-    } else if (state.presetLength === MAINT_KEY) {
-      dueDateRow.innerHTML =
-        '<div class="row"><div><label>Weeks of every-other-week care</label><input type="number" id="maintWeeks" min="2" step="2" value="' + ((state.phases[0] && state.phases[0].weeks) || 48) + '"></div></div>' +
-        '<div class="hint">Defaults to 48 weeks (24 visits, exam at visit 12, anniversary exam + x-ray on the last visit). Change the number of weeks to shorten or lengthen the plan — one visit every 2 weeks.</div>';
-      $('maintWeeks').addEventListener('input', function() {
-        if (state.phases[0]) state.phases[0].weeks = Math.max(0, parseInt(this.value, 10) || 0);
-        renderPhases(); recalc();
-      });
     } else if (state.presetLength === PREGNANCY_KEY) {
       dueDateRow.innerHTML =
         '<div class="row"><div><label>Estimated due date</label><input type="date" id="dueDate" value="' + (state.dueDate || '') + '"></div></div>' +
@@ -1120,6 +1168,45 @@
         renderPhases(); renderXrayPlan(); renderSkipWeeks(); recalc();
       });
     }
+  }
+
+  // Continued / maintenance: a months box, a frequency choice and a Build-my-own option.
+  function renderLaterCareControls() {
+    var isCont = state.carePhase === 'cont', presetKey = isCont ? CONTINUED_KEY : MAINT_KEY;
+    var custom = state.presetLength === CUSTOM_KEY;
+    $('presetLengthLabel').textContent = '';
+    $('presetVariantRow').innerHTML = '';
+    var freqOpts = isCont ? [[1, '1x/week'], [2, '2x/week']] : [[2, 'Every 2 weeks'], [3, 'Every 3 weeks']];
+    var curFreq = isCont ? (state.contFreq === 2 ? 2 : 1) : (state.maintEvery === 3 ? 3 : 2);
+    var months = isCont ? state.contMonths : state.maintMonths;
+    var box = $('presetDueDateRow');
+    box.innerHTML =
+      '<div class="row"><div><label>Length of care (months)</label><input type="number" id="laterMonths" min="1" step="1" value="' + (months || 12) + '"' + (custom ? ' disabled' : '') + '></div><div></div></div>' +
+      '<label style="display:block;margin-bottom:4px;">Frequency</label><div id="laterFreqRow" class="savings-grid" style="margin-bottom:10px;"></div>' +
+      '<div class="hint">' + (isCont
+        ? 'Exams every 3 months (every 12 visits at 1x/week, every 24 at 2x/week), anniversary exam on the last visit. X-rays at the anniversary exam and at any exam on a 6-month mark before it.'
+        : 'Exams about every 6 months (every 12 visits at every 2 weeks, every 8 at every 3 weeks), anniversary exam + x-ray on the last visit.') +
+      (custom ? ' <b>Build my own is on:</b> set the phases and x-rays by hand below. Pick a frequency to go back to the preset.' : '') + '</div>';
+    var fr = $('laterFreqRow');
+    freqOpts.concat([['custom', 'Build my own']]).forEach(function(o) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'savings-btn' + ((o[0] === 'custom' ? custom : (!custom && curFreq === o[0])) ? ' active' : '');
+      btn.textContent = o[1];
+      btn.addEventListener('click', function() {
+        if (o[0] === 'custom') { selectPresetLength(CUSTOM_KEY); return; }
+        if (isCont) state.contFreq = o[0]; else state.maintEvery = o[0];
+        selectPresetLength(presetKey);
+      });
+      fr.appendChild(btn);
+    });
+    $('laterMonths').addEventListener('input', function() {
+      var m = parseInt(this.value, 10);
+      if (!(m >= 1)) return;
+      if (isCont) state.contMonths = m; else state.maintMonths = m;
+      applyPresetPlan(isCont ? buildContinuedPlan() : buildMaintPlan());
+      renderPhases(); renderXrayPlan(); recalc();
+    });
   }
 
   // ---- savings buttons ----
@@ -1210,7 +1297,7 @@
           '<div><label>Duration (weeks)</label><input type="number" min="0" step="1" value="' + (phase.weeks != null ? phase.weeks : '') + '" data-idx="' + idx + '" data-field="weeks"' + (phase.totalVisits ? ' placeholder="fixed visit count"' : '') + '></div>' +
           examCtl +
         '</div>' + examExtra +
-        ((state.presetLength === MAINT_KEY || state.revise.on) ? '<label style="display:flex;align-items:center;gap:6px;font-weight:500;margin:2px 0 6px;"><input type="checkbox" style="width:auto;margin:0;" data-eow="' + idx + '"' + (phase.eow ? ' checked' : '') + '> Every other week (1 visit every 2 weeks) — set Duration above to the number of calendar weeks you want, e.g. 24 weeks = 12 visits</label>' : '') +
+        ((state.carePhase === 'maint' || state.revise.on) ? '<label style="display:flex;align-items:center;gap:6px;font-weight:500;margin:2px 0 6px;"><input type="checkbox" style="width:auto;margin:0;" data-eow="' + idx + '"' + (phase.eow ? ' checked' : '') + '> ' + (phase.everyWeeks === 3 ? 'Every 3 weeks (1 visit every 3 weeks) — set Duration above to the number of calendar weeks you want, e.g. 24 weeks = 8 visits' : 'Every other week (1 visit every 2 weeks) — set Duration above to the number of calendar weeks you want, e.g. 24 weeks = 12 visits') + '</label>' : '') +
         (phase.totalVisits ? '<div class="hint">This phase is a fixed ' + phase.totalVisits + '-visit block (part of a 4x/week daily start) rather than a weeks × frequency block.</div>' : '') +
         (phase.bonusAdjustments ? '<div class="hint">Includes ' + phase.bonusAdjustments + ' bonus adjustment visit(s) from the daily front-load, sharing this phase’s first week.</div>' : '');
       container.appendChild(block);
@@ -1223,7 +1310,7 @@
         if (field === 'reExamInterval') {
           // typed by hand: respect it exactly (no automatic spacing for this phase)
           phObj.manualInterval = true; delete phObj.examCount;
-        } else if ((field === 'freq' || field === 'weeks') && !phObj.manualInterval && !phObj.role && !phObj.totalVisits && (state.presetLength !== MAINT_KEY)) {
+        } else if ((field === 'freq' || field === 'weeks') && !phObj.manualInterval && !phObj.role && !phObj.totalVisits && state.carePhase === 'initial') {
           // keep the exam spacing automatic: recompute for the new visit count
           var sp = examSpacing(phaseVisitTotal(phObj) - (phObj.examOffset || 0));
           phObj.reExamInterval = sp.interval; phObj.examCount = sp.count;
@@ -1271,8 +1358,8 @@
     container.querySelectorAll('[data-eow]').forEach(function(cb) {
       cb.addEventListener('change', function() {
         var ePh = state.phases[+cb.getAttribute('data-eow')];
-        ePh.eow = cb.checked;
-        if (state.presetLength !== MAINT_KEY && !ePh.manualInterval && !ePh.role) {
+        ePh.eow = cb.checked; if (!cb.checked) delete ePh.everyWeeks;
+        if (state.carePhase === 'initial' && !ePh.manualInterval && !ePh.role) {
           var eSp = examSpacing(phaseVisitTotal(ePh)); ePh.reExamInterval = eSp.interval; ePh.examCount = eSp.count;
           renderPhases();
         }
@@ -1750,7 +1837,7 @@
         for (var w = 1; w <= weeks; w++) {
           week++;
           // Every-other-week phases (maintenance care) see one visit on weeks 1, 3, 5...
-          var visitsThisWeek = phase.eow ? (w % 2 === 1 ? 1 : 0) : freq;
+          var visitsThisWeek = phase.eow ? ((w - 1) % eowEvery(phase) === 0 ? 1 : 0) : freq;
           var weekClosed = !!closedWeeks[week];
           if (weekClosed) visitsThisWeek = 0;
           for (var v = 1; v <= visitsThisWeek; v++) {
@@ -1843,7 +1930,7 @@
     visitNum++;
     var lastPh = state.phases[state.phases.length - 1];
     // every-other-week plans: the report visit is also two weeks after the last visit
-    var repWeek = (lastPh && lastPh.eow && lastVisitObj) ? Math.max(lastWeek + 1, lastVisitObj.week + 2) : lastWeek + 1;
+    var repWeek = (lastPh && lastPh.eow && lastVisitObj) ? Math.max(lastWeek + 1, lastVisitObj.week + eowEvery(lastPh)) : lastWeek + 1;
     // The report visit folds into the same month row as the visit before it,
     // rather than spawning its own trailing month for a single visit.
     var repMonthIdx = lastVisitObj ? lastVisitObj.monthIdx : Math.ceil(repWeek / 4);
@@ -2032,7 +2119,7 @@
     var secBase = {
       mode: $('secMode').value, pct: Math.max(0, Math.min(100, parseFloat($('secPct').value) || 0)),
       ded: Math.max(0, parseFloat($('secDed').value) || 0), cap: parseCap($('secCap').value),
-      coins: secNum('secCoins') || 0, copay: secNum('secCopay') || 0,
+      coins: secNum('secCoins') || 0, copay: secNum('secCopay') || 0, copayX: secNum('secCopayXray'),
       adj: secNum('secFeeAdj'), re: secNum('secFeeReExam'), xr: secNum('secFeeXray'),
       coversDed: $('secCoversDed').checked,
       pv: limitVal('secPerVisitMax'), max: limitVal('secMaxRemaining')
@@ -2049,7 +2136,7 @@
         pct: Math.min(100, pickN('snPct', secBase.pct)),
         ded: pickN('snDed', secBase.ded),
         cap: $('snCap').value.trim() === '' ? secLater.cap : parseCap($('snCap').value),
-        coins: pickN('snCoins', secBase.coins), copay: pickN('snCopay', secBase.copay),
+        coins: pickN('snCoins', secBase.coins), copay: pickN('snCopay', secBase.copay), copayX: pickN('snCopayXray', secBase.copayX),
         adj: pickN('snFeeAdj', secBase.adj), re: pickN('snFeeReExam', secBase.re), xr: pickN('snFeeXray', secBase.xr),
         coversDed: $('snCoversDed').value === 'yes' ? true : ($('snCoversDed').value === 'no' ? false : secBase.coversDed),
         pv: limitPick('snPerVisitMax', secBase.pv), max: limitPick('snMax', secLater.max)
@@ -2082,9 +2169,11 @@
     }
     // Secondary billed as the PRIMARY on a line: its own charge, then its $ limits.
     // Returns null when its policy max is already used up (the line becomes self-pay).
-    function secAsPrimary(allowed, copayAmt, coinsPct, noExtra, cashFull) {
+    // shareVisit = this line's copay is the plan's one-per-visit copay (exam, x-ray and
+    // adjustment lines). Additional services / TX pass false and keep their own copays.
+    function secAsPrimary(allowed, copayAmt, coinsPct, noExtra, cashFull, shareVisit) {
       if (lineMax && secMaxOut()) return null;
-      var owedC = Math.min(cashFull, secPrimaryCharge(allowed, copayAmt, coinsPct, noExtra));
+      var owedC = Math.min(cashFull, secPrimaryCharge(allowed, copayAmt, coinsPct, noExtra, shareVisit));
       var pays = Math.max(0, Math.min(allowed, cashFull) - owedC);
       return owedC + (pays - secLimit(pays));
     }
@@ -2121,16 +2210,29 @@
       if (!(a > 0)) return null;
       if (secMaxOut()) return null;
       if (!secCountVisit()) return null;
-      return secAsPrimary(a, secPol.copay, secPol.coins, false, cashFull);
+      return secCoreAsPrimary(a, kind, cashFull);
+    }
+    // Exam / x-ray / adjustment lines billed to the secondary as primary. X-rays share the
+    // visit copay unless the plan has its own separate x-ray copay.
+    function secCoreAsPrimary(a, kind, cashFull) {
+      if (kind === 'xray' && secPol.copayX !== null && secPol.copayX !== undefined) return secAsPrimary(a, secPol.copayX, secPol.coins, false, cashFull, false);
+      return secAsPrimary(a, secPol.copay, secPol.coins, false, cashFull, true);
     }
     // When the primary (e.g. Medicare) doesn't cover a line, the secondary can act as the
     // PRIMARY for it: its own deductible, copay / coinsurance and allowed amounts apply.
     var secBillsU = secActive && $('secBillsUncovered').checked;
+    var secVisitCopayUsed = 0; // how much of the secondary's visit copay this visit has charged so far
     var secSkip = false; // set just before applyLine for lines already charged by the secondary
-    function secPrimaryCharge(allowed, copayAmt, coinsPct, noExtra) {
+    function secPrimaryCharge(allowed, copayAmt, coinsPct, noExtra, shareVisit) {
       if (!(allowed > 0)) return 0;
       var useCopay = !noExtra && copayAmt > 0, pct = noExtra ? 0 : coinsPct, raw;
-      if (useCopay) raw = Math.min(copayAmt, allowed);
+      if (useCopay && shareVisit) {
+        // One copay per visit: whatever part of it earlier lines on this visit already
+        // charged is not charged again.
+        raw = Math.min(Math.max(0, copayAmt - secVisitCopayUsed), allowed);
+        secVisitCopayUsed += raw;
+      }
+      else if (useCopay) raw = Math.min(copayAmt, allowed);
       else if (secDedRunning >= allowed) { secDedRunning -= allowed; raw = allowed; }
       else if (secDedRunning > 0) { var rem = allowed - secDedRunning, dd = secDedRunning; secDedRunning = 0; raw = dd + rem * (pct / 100); }
       else raw = allowed * (pct / 100);
@@ -2142,7 +2244,7 @@
       if (a === null || !(a > 0)) return null;
       if (secMaxOut()) return null;
       if (!secCountVisit()) return null;
-      return secAsPrimary(a, secPol.copay, secPol.coins, false, cashFull);
+      return secCoreAsPrimary(a, kind, cashFull);
     }
     // Returns how much of the patient's remaining balance on this line the secondary pays.
     function secondaryPays(owed, dedPart, kind, cashFull) {
@@ -2160,10 +2262,15 @@
       else {
         var a = secAllowedFor(kind, cashFull);
         if (a === null || a <= 0) return 0;
-        var patientShare = secPol.copay > 0 ? Math.min(secPol.copay, a) : a * (secPol.coins / 100);
+        var sepX = kind === 'xray' && secPol.copayX !== null && secPol.copayX !== undefined;
+        var lineCopay = sepX ? secPol.copayX : (secPol.copay > 0 ? Math.max(0, secPol.copay - secVisitCopayUsed) : 0);
+        var hasCopay = sepX ? secPol.copayX > 0 : secPol.copay > 0;
+        var patientShare = hasCopay ? Math.min(lineCopay, a) : a * (secPol.coins / 100);
         var primaryAllowed = kind.indexOf('adj:') === 0 ? feeAdjAllowed : ((kind === 'reexam' || kind === 'anniv') ? feeReExamAllowed : feeXrayAllowedPerArea * (CASH.xrayPerArea ? cashFull / CASH.xrayPerArea : 0));
         var primaryPaid = Math.max(0, primaryAllowed - owed);
         pay = Math.min(remaining, Math.max(0, (a - patientShare) - primaryPaid));
+        // Whatever the patient keeps on this line counts toward the one visit copay.
+        if (hasCopay && !sepX) secVisitCopayUsed += Math.min(lineCopay, Math.max(0, owed - pay));
       }
       return secLimit(Math.max(0, Math.min(owed, pay)));
     }
@@ -2372,7 +2479,7 @@
 
       wr.visitsHere.forEach(function(v) {
         enterYears(visitDate(v));
-        secVisitCounted = false; secVisitOK = true;
+        secVisitCounted = false; secVisitOK = true; secVisitCopayUsed = 0;
         curVisitKey = v.visitNum; linePV = true; lineMax = true;
         if (v.isAnniversary) cm.hasAnniversary = true;
 
@@ -2922,15 +3029,28 @@
     var boltActive = state.boltOns.some(function(b) { return b.active; });
 
     function phaseVisitCount(p) {
-      var base = p.totalVisits || (p.eow ? Math.ceil((p.weeks || 0) / 2) : p.freq * (p.weeks || 0));
+      var base = p.totalVisits || (p.eow ? Math.ceil((p.weeks || 0) / eowEvery(p)) : p.freq * (p.weeks || 0));
       return base + (p.bonusAdjustments || 0) + (p.extraEndVisits || 0);
     }
     // Continued corrective care and maintenance care use their own wording; maintenance
     // has no Findings & Recommendations page at all.
-    var careKind = state.presetLength === MAINT_KEY ? 'maint' : (state.presetLength === CONTINUED_KEY ? 'cont' : '');
+    var careKind = state.carePhase === 'maint' ? 'maint' : (state.carePhase === 'cont' ? 'cont' : '');
+    // Months of care for the timeframe heading and the findings page. Preset plans use
+    // their own month number; Build-my-own plans (and revised plans) use plan weeks ÷ 4,
+    // rounded. Closure weeks are not counted.
+    var careMonths = (function() {
+      if (careKind === 'cont' && state.presetLength === CONTINUED_KEY) return state.contMonths || 12;
+      if (careKind === 'maint' && state.presetLength === MAINT_KEY) return state.maintMonths || 12;
+      var pm = /^(\d+)mo$/.exec(state.presetLength || '');
+      if (!careKind && pm) return parseInt(pm[1], 10);
+      if (!careKind && state.presetLength === BABY_KEY) return 3;
+      return Math.max(1, Math.round(plan.planWeeks / 4));
+    })();
+    var examEvery = (state.phases[0] && state.phases[0].reExamInterval) || 12;
     var coreTitle = state.revise.on ? 'Revised Plan of Care' : careKind === 'maint' ? 'Recommendations for Maintenance Care'
       : (careKind === 'cont' ? 'Recommendations for Continued Corrective Care' : 'Recommendations for Initial Intensive Care');
-    var timeframeHead = careKind === 'maint' ? 'Maintenance Care Timeframe' : (careKind === 'cont' ? 'Continued Corrective Care Timeframe' : 'Initial Care Timeframe');
+    var timeframeHead = (careKind === 'maint' ? 'Maintenance Care Timeframe' : (careKind === 'cont' ? 'Continued Care Timeframe' : 'Initial Care Timeframe')) +
+      (state.presetLength === PREGNANCY_KEY ? '' : ': ' + careMonths + ' month' + (careMonths === 1 ? '' : 's'));
     var disclaimerText = careKind
       ? 'Recommendations are based on findings from your anniversary evaluation and x-rays, along with how long subluxations have been present and what phase of degeneration they are in, your history of traumas, as well as age and overall health. All recommendations are an estimation based on education and clinical experience and take into account patient participation and follow-through in their own care.'
       : 'Recommendations are based on findings from your consultation, evaluation and x-rays, along with how long subluxations have been present and what phase of degeneration they are in, your history of traumas, as well as age and overall health. All recommendations are an estimation based on education and clinical experience and take into account patient participation and follow-through in their own care.';
@@ -2957,7 +3077,7 @@
       var rs = new Date(startDateStr + 'T00:00:00');
       return fmtShortDate(d < rs ? rs : d);
     }
-    function freqLabelOf(p) { return p.eow ? '1x every other week' : (p.freq >= 5 ? 'Daily' : (p.freq + 'x/week')); }
+    function freqLabelOf(p) { return p.eow ? eowLabel(p) : (p.freq >= 5 ? 'Daily' : (p.freq + 'x/week')); }
     // Frequency-change markers: month number -> note lines shown inside that month's row.
     var changeNotes = {};
     state.phases.forEach(function(p, pi) {
@@ -2974,7 +3094,7 @@
       } else if (pi === 0 && revW) {
         // Revised plan: the new schedule may start partway through a month. It was the
         // patient's request, not a recommendation, so it says "Requested" (later changes stay "Planned").
-        txt = '▶ Requested frequency change to ' + (p.eow ? '1x every other week' : (p.freq >= 5 ? 'daily' : p.freq + 'x/wk'));
+        txt = '▶ Requested frequency change to ' + (p.eow ? eowLabel(p) : (p.freq >= 5 ? 'daily' : p.freq + 'x/wk'));
       } else if (isPregPrint) {
         // Pregnancy months are counted back from the due date, so a change can land mid-row:
         // say how many visits of that row happen first, and print the note under the services.
@@ -2984,7 +3104,7 @@
           txt += ' after ' + nBefore + ' visit' + (nBefore === 1 ? '' : 's');
         }
       } else {
-        txt = '▶ Planned frequency change to ' + (p.eow ? '1x every other week' : (p.freq >= 5 ? 'daily' : p.freq + 'x/wk'));
+        txt = '▶ Planned frequency change to ' + (p.eow ? eowLabel(p) : (p.freq >= 5 ? 'daily' : p.freq + 'x/wk'));
       }
       (changeNotes[cmHit.monthIdx] = changeNotes[cmHit.monthIdx] || []).push({ t: txt, bottom: !!(isPregPrint && midRow && !p.freeEventBefore), mid: !!(pi === 0 && revW && midRow) });
     });
@@ -3029,9 +3149,9 @@
     html += '<div class="pv-disclaimer">' + disclaimerText + '</div>';
 
     html += '<div class="pv-summary-box">';
-    html += '<div class="col"><h4>' + timeframeHead + '</h4>' + (careKind ? '<div>' + (careKind === 'maint' ? Math.max(1, Math.round(((state.phases[0] && state.phases[0].weeks) || 48) / 4)) : 12) + ' Months</div>' : '') + freqRows + '</div>';
+    html += '<div class="col"><h4>' + timeframeHead + '</h4>' + freqRows + '</div>';
     html += '<div class="col"><h4>Intensity</h4>' +
-      (careKind ? '<div><b>4</b> Wellness Workshops (1 per quarter, minimum)</div>'
+      (careKind ? '<div><b>' + Math.max(1, Math.ceil(careMonths / 3)) + '</b> Wellness Workshops (1 per quarter, minimum)</div>'
         // Initial care: 2 workshops in the first month, then 1 for each month after (one per row of the table).
         : (state.revise.on ? '' : '<div><b>' + (plan.coreMonths.length + 1) + '</b> Wellness Workshops (2 in month 1, then 1 per month)</div>')) +
       '<div>' + box(true) + ' Re-Evals &amp; Progress Reports: ' + plan.reExamVisitNums.length + (finalOn ? ' (incl. anniversary exam)' : '') + '</div>' +
@@ -3096,9 +3216,10 @@
       if ($('secBillsAfterCap').checked) out.push('Also billed for visits after the primary\'s visit or $ limit is used up');
       if ((parseFloat(sv('secDed')) || 0) > 0) out.push('Deductible remaining: ' + money(parseFloat(sv('secDed')) || 0));
       if ($('secMode').value !== 'cob') out.push($('secCoversDed').checked ? 'Also pays the primary\'s deductible portion' : 'Primary\'s deductible portion stays with the patient');
-      else {
+      if ($('secMode').value === 'cob' || $('secBillsUncovered').checked || $('secBillsAfterCap').checked) {
         var cc = [];
-        if (sv('secCopay') !== '') cc.push('Copay: ' + money(parseFloat(sv('secCopay')) || 0));
+        if (sv('secCopay') !== '') cc.push('Copay: ' + money(parseFloat(sv('secCopay')) || 0) + ' per visit');
+        if (sv('secCopayXray') !== '') cc.push('X-ray copay: ' + money(parseFloat(sv('secCopayXray')) || 0));
         if (sv('secCoins') !== '') cc.push('Coinsurance: ' + (parseFloat(sv('secCoins')) || 0) + '%');
         if (cc.length) out.push(cc.join(' · '));
         if (forSheet) {
@@ -3120,7 +3241,8 @@
           if (sv('snPct') !== '') nw.push((parseFloat(sv('snPct')) || 0) + '% of balance');
           if (sv('snCap') !== '') nw.push((parseInt(sv('snCap'), 10) || 0) + ' visits');
           if (sv('snDed') !== '') nw.push('Deductible: ' + money(parseFloat(sv('snDed')) || 0));
-          if (sv('snCopay') !== '') nw.push('Copay: ' + money(parseFloat(sv('snCopay')) || 0));
+          if (sv('snCopay') !== '') nw.push('Copay: ' + money(parseFloat(sv('snCopay')) || 0) + ' per visit');
+          if (sv('snCopayXray') !== '') nw.push('X-ray copay: ' + money(parseFloat(sv('snCopayXray')) || 0));
           if (sv('snCoins') !== '') nw.push('Coinsurance: ' + (parseFloat(sv('snCoins')) || 0) + '%');
           if (sv('snCoversDed')) nw.push(sv('snCoversDed') === 'yes' ? 'Pays primary\'s deductible portion' : 'Primary\'s deductible portion stays with patient');
           if (sv('snPerVisitMax') !== '') nw.push(/^none$/i.test(sv('snPerVisitMax')) ? 'No per-visit $ limit' : 'Pays up to ' + money(parseFloat(sv('snPerVisitMax').replace(/[$,]/g, '')) || 0) + ' per visit');
@@ -3159,12 +3281,12 @@
       ? '<b>Features and Benefits of Continued Corrective Care:</b><ol>' +
         '<li><b>Each Chiropractic Adjustment</b> builds on the previous, and each visit builds toward a healthier, better aligned and more ideally functioning spinal column.</li>' +
         '<li><b>Wellness Workshops</b> are in place to further how much you get out of your care and build a foundation on which wiser health care decisions can be pursued. This phase of care requires that you attend at minimum one workshop per quarter.</li>' +
-        '<li><b>Progress evaluations</b> are still performed approximately every 12 visits to measure ongoing results.</li></ol>'
+        '<li><b>Progress evaluations</b> are still performed approximately every ' + examEvery + ' visits to measure ongoing results.</li></ol>'
       : (careKind === 'maint'
         ? '<b>Features and Benefits of Maintenance Care:</b><ol>' +
           '<li>Maintenance care means you are working to maintain the progress previously achieved through more intensive care. Each <b>Chiropractic Adjustment</b> builds toward a healthier, better aligned and more ideally functioning spinal column.</li>' +
           '<li><b>Wellness Workshops</b> are in place to further how much you get out of your care and build a foundation on which wiser health care decisions can be pursued. This phase of care requires that you attend at minimum one workshop per quarter.</li>' +
-          '<li><b>Progress evaluations</b> are still performed approximately every 12 visits to measure your body\'s function and evaluate if your previous progress is truly being maintained.</li></ol>'
+          '<li><b>Progress evaluations</b> are still performed approximately every ' + examEvery + ' visits to measure your body\'s function and evaluate if your previous progress is truly being maintained.</li></ol>'
         : '');
     if (careKind) html += '<div class="pv-features">' + contFeatures + '</div>';
     else html += '<div class="pv-features"><b>Features and Benefits of Initial Intensive Care:</b>' +
@@ -3400,8 +3522,8 @@
       // Continued corrective care has its own recommendations page (maintenance has none).
       var contBasis = ['Exam findings', 'Muscle inhibition', 'Postural imbalances', 'Age', 'Phase of vertebral subluxation degeneration', 'Current level of health', 'Restricted motion in your spine', 'Engagement in previous homework to this point'];
       var contItems = [
-        ['Your CONTINUED CORRECTIVE CARE will be as follows: 1 visit per week', 'Each adjustment adds to the next, and maintaining this weekly frequency allows your spine to maintain optimal movement and position.'],
-        ['Comparative evaluations – every 12 visits', 'Measure ongoing results, including periodic x-ray re-evaluations.'],
+        ['Your CONTINUED CORRECTIVE CARE will be as follows: ' + (function() { var f = (state.phases[0] && state.phases[0].freq) || 1; return f + ' visit' + (f === 1 ? '' : 's') + ' per week'; })(), 'Each adjustment adds to the next, and maintaining this weekly frequency allows your spine to maintain optimal movement and position.'],
+        ['Comparative evaluations – every ' + examEvery + ' visits', 'Measure ongoing results, including periodic x-ray re-evaluations.'],
         ['Cervical extension and low tech rehab on traction chair', 'To continue the education and strengthening of core and key muscle groups of the spine and to further facilitate curvature correction of the spine.'],
         ['Wellness workshops – attend 2 in the first month of recovery, and one every month thereafter', 'To help educate you in home care. Patients achieve faster, longer results when lifestyle changes are implemented outside the office.']
       ];
@@ -3412,7 +3534,7 @@
       html += '<div class="pv-patient-row"><div>Patient Name: <span class="pv-fill">' + escapeHtml(name) + '</span></div><div>Date: <span class="pv-fill pv-fr-date">' + (startDateStr || '') + '</span></div></div>';
       html += '<div class="pv-fr-sec"><div class="pv-fr-h">Your best recommendations are based on</div><div class="pv-fr-basis">' +
         contBasis.map(function(t) { return '<div><span class="b">☐</span>' + t + '</div>'; }).join('') + '</div></div>';
-      html += '<div class="pv-fr-sec"><div class="pv-fr-big"><span class="pv-fr-blank pv-fr-blank-s">12</span> months of continued corrective chiropractic care</div></div>';
+      html += '<div class="pv-fr-sec"><div class="pv-fr-big"><span class="pv-fr-blank pv-fr-blank-s">' + careMonths + '</span> months of continued corrective chiropractic care</div></div>';
       html += '<div class="pv-fr-sec"><div class="pv-fr-h">Features and benefits of your corrective chiropractic care program and how it works</div><div class="pv-fr-prog">' +
         contItems.map(function(it, i) { return '<div><span class="n">0' + (i + 1) + '</span><div><b>' + it[0] + '</b><br>' + it[1] + '</div></div>'; }).join('') + '</div></div>';
       html += '<div class="pv-fr-sec"><div class="pv-fr-h">Goals for care</div><div class="pv-fr-basis">' +
@@ -3426,11 +3548,6 @@
       // Only "Build my own" and Pregnancy are calculated: plan weeks (not counting the
       // report-visit week) in 4-week months, rounded. Closure weeks are NOT counted —
       // they're tacked on to the end, not part of the months of care.
-      var presetMonths = /^(\d+)mo$/.exec(state.presetLength || '');
-      var careMonths;
-      if (presetMonths) careMonths = parseInt(presetMonths[1], 10);
-      else if (state.presetLength === BABY_KEY) careMonths = 3;
-      else careMonths = Math.max(1, Math.round(plan.planWeeks / 4));
       var phaseSlots = '';
       for (var si = 0; si < 4; si++) {
         var ph = state.phases[si];
@@ -3624,8 +3741,8 @@
    'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll',
    'insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax']
     .forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
-  var SEC_IDS = ['secType', 'secName', 'secMode', 'secPct', 'secDed', 'secCap', 'secCapTotal', 'secCoins', 'secCopay', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'secCoversDed', 'secBillsUncovered', 'secBillsAfterCap',
-    'secRenewMonth', 'secRenewDay', 'secRenewReset', 'secRenewSame', 'snName', 'snMode', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snFeeAdj', 'snFeeReExam', 'snFeeXray', 'snCoversDed',
+  var SEC_IDS = ['secType', 'secName', 'secMode', 'secPct', 'secDed', 'secCap', 'secCapTotal', 'secCoins', 'secCopay', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'secCoversDed', 'secBillsUncovered', 'secBillsAfterCap',
+    'secRenewMonth', 'secRenewDay', 'secRenewReset', 'secRenewSame', 'snName', 'snMode', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray', 'snCoversDed',
     'secPerVisitMax', 'secMaxRemaining', 'secMaxTotal', 'snPerVisitMax', 'snMax'];
   SEC_IDS.forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
   function syncSecUI() {
@@ -3676,6 +3793,7 @@
     state.boltOns = freshBoltOns();
     state.txPhase = freshTxPhase();
     state.presetLength = null; state.presetVariant = null; state.dueDate = null; state.pregExams = {};
+    state.carePhase = 'initial'; state.contMonths = 12; state.contFreq = 1; state.maintMonths = 12; state.maintEvery = 2;
     state.revise = { on: false, rows: [], orig: [], saved: null }; $('reviseDate').value = ''; syncReviseExamInputs();
     state.includeFinal = true; $('includeFinal').checked = true; $('incFindings').checked = true;
     $('patientName').value = ''; $('startDate').value = '';
@@ -3690,7 +3808,7 @@
     ['rnPlanName', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray'].forEach(function(id) { $(id).value = ''; });
     $('incDenneroll').checked = false; syncRenewUI();
     $('secType').value = ''; $('secBillsUncovered').checked = false; $('secBillsAfterCap').checked = false; $('secMode').value = 'balance'; $('secPct').value = 100; $('secDed').value = 0; $('secCoversDed').checked = true;
-    ['secName', 'secCap', 'secCoins', 'secCopay', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'snName', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snFeeAdj', 'snFeeReExam', 'snFeeXray'].forEach(function(id) { $(id).value = ''; });
+    ['secName', 'secCap', 'secCoins', 'secCopay', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'snName', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray'].forEach(function(id) { $(id).value = ''; });
     $('snMode').value = ''; $('snCoversDed').value = ''; $('secRenewMonth').value = ''; $('secRenewDay').value = 1; $('secRenewReset').checked = true; $('secRenewSame').checked = true; syncSecUI();
     $('feeAdjAllowed').value = 0; $('feeReExamAllowed').value = 0; $('feeXrayAllowedPerArea').value = 0;
     renderPresetTree(); renderPhases(); renderXrayPlan(); renderSkipWeeks(); renderTxPhase(); renderBoltOns(); renderSavings(); renderReviseUI(); recalc();
@@ -3978,7 +4096,7 @@
     if (want < 1) { r.lenWarn = 'The earlier phases already use ' + others + ' weeks, which is more than the ' + Math.max(0, tot - (r.weeks || 0)) + ' weeks left in the chosen length. The last phase is set to 1 week; shorten the earlier phases or pick more months.'; want = 1; }
     if (last.weeks !== want && !last.totalVisits) {
       last.weeks = want;
-      if (!last.manualInterval) { var sp = examSpacing(phaseVisitTotal(last) - (last.examOffset || 0)); last.reExamInterval = sp.interval; last.examCount = sp.count; }
+      if (!last.manualInterval && state.carePhase === 'initial') { var sp = examSpacing(phaseVisitTotal(last) - (last.examOffset || 0)); last.reExamInterval = sp.interval; last.examCount = sp.count; }
       // update the boxes in place (re-drawing the phases would kick the cursor out of a box being typed in)
       var wb = document.querySelector('#phaseRows input[data-idx="' + li + '"][data-field="weeks"]');
       var ib = document.querySelector('#phaseRows input[data-idx="' + li + '"][data-field="reExamInterval"]');
@@ -4131,7 +4249,7 @@
     var hasSec = !!$('secType').value;
     $('secRenewNone').style.display = hasSec ? 'none' : '';
     $('secRenewBody').style.display = hasSec ? '' : 'none';
-    var sig = String(state.presetLength) + '|' + String(state.presetVariant);
+    var sig = String(state.carePhase) + '|' + String(state.presetLength) + '|' + String(state.presetVariant);
     // Collapsed unless the plan is Build-my-own or Pregnancy (their phases/exams are hand-set).
     // With no preset picked yet the default plan is a standard one, so it starts collapsed too.
     var standard = state.presetLength !== CUSTOM_KEY && state.presetLength !== PREGNANCY_KEY;
