@@ -245,6 +245,9 @@
   .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid #ddd; margin: 10px 0 12px; }
   .tab { background: #f1f1f1; border: 1px solid #ccc; border-bottom: none; border-radius: 6px 6px 0 0; padding: 6px 12px; font-size: 13px; cursor: pointer; color: #333; }
   .tab.active { background: #fff; font-weight: 600; border-color: #999; margin-bottom: -2px; border-bottom: 2px solid #fff; }
+  .ins-switch { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; padding: 8px; border: 1px solid #d9b44a; border-radius: 6px; background: #fdf8ea; font-size: 12.5px; }
+  .ins-switch button { background: #fff; color: #333; border: 1px solid #bbb; border-radius: 6px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
+  .ins-switch button.active { background: #2f6b4f; color: #fff; border-color: #2f6b4f; font-weight: 600; }
   .tab .dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: #2a8; margin-left: 4px; vertical-align: middle; }
   .tab .dot.on { display: inline-block; }
   details.more { margin: 6px 0 10px; border: 1px solid #ddd; border-radius: 6px; padding: 6px 10px; background: #fafafa; }
@@ -365,19 +368,23 @@
         <div><label>Per-visit $ limit — most insurance pays per visit (optional)</label><input type="text" id="insPerVisitMax" placeholder="Blank = no per-visit limit"></div>
         <div></div>
       </div>
-      <details class="more" id="insMore"><summary>More options — separate exam copay, x-ray copay / coinsurance, out-of-pocket max, $0 allowed rule</summary>
+      <details class="more" id="insMore"><summary>More options — exam &amp; x-ray copay / coinsurance, out-of-pocket max, $0 allowed rule</summary>
+        <div class="checkbox-row"><input type="checkbox" id="examXrayTogether"><label for="examXrayTogether">Exam and x-ray are covered together under one separate copay / coinsurance</label></div>
         <div class="row">
-          <div><label>Exam copay ($) — optional, charged on top of the visit copay</label><input type="text" id="copayExam" placeholder="Blank = shares the visit copay"></div>
-          <div><label>X-ray copay ($) — optional</label><input type="text" id="copayXray" placeholder="Same as above"></div>
+          <div><label>Exam copay ($) — optional</label><input type="text" id="copayExam" placeholder="Blank = shares the visit copay"></div>
+          <div><label>Exam coinsurance (%) — optional</label><input type="text" id="coinsExam" placeholder="Blank = follows copay/coinsurance"></div>
         </div>
         <div class="row">
+          <div><label>X-ray copay ($) — optional</label><input type="text" id="copayXray" placeholder="Same as above"></div>
           <div><label>X-ray coinsurance (%) — optional</label><input type="text" id="coinsXray" placeholder="Blank = follows copay/coinsurance"></div>
+        </div>
+        <div class="row">
           <div><label>Out-of-pocket max remaining ($) — optional</label><input type="text" id="oopRemaining" placeholder="Blank = not tracked"></div>
         </div>
         <div class="checkbox-row"><input type="checkbox" id="deductibleAppliesToCopay"><label for="deductibleAppliesToCopay">Deductible also applies before the copay (always applies before coinsurance)</label></div>
         <div class="checkbox-row"><input type="checkbox" id="billFullIfZeroCore"><label for="billFullIfZeroCore">Bill full cash fee to patient when allowed amount is $0 (treat as not covered — unchecked means $0 allowed = patient owes $0)</label></div>
       </details>
-      <div class="hint">Coinsurance % is what the PATIENT pays (insurance covers the rest). <strong>A copay is never charged above the insurance-allowed amount for a line — if the copay is higher, the patient owes just the allowed amount.</strong> Leave the exam copay blank and a re-exam shares one copay with that day's adjustment; fill it in and the patient owes the visit copay plus the exam copay on exam days. If x-ray coinsurance is filled in, x-rays use that % instead of any copay. The deductible is one running balance shared across adjustments, re-exams, x-rays, TX Phase, and any insurance-billed additional services — each month, the core plan claims it first, then that month's additional services. Once the visit cap is hit, adjustments, re-exams and x-rays all switch to self-pay together. Out-of-pocket max remaining tracks everything the patient pays against that amount; once it's used up, every insurance-billed line becomes $0. <strong>$ limits</strong> cap what insurance itself pays (allowed amount minus the patient's share): the per-visit limit caps each visit, the policy max caps the policy year. Each additional service has its own "counts toward" boxes for the per-visit limit and the policy max (TX chair: policy max only). Whatever insurance would have paid above a limit moves to the patient (never more than the allowed amount or the office fee), and doesn't count toward the out-of-pocket max. Once the policy max is used up, later visits switch to self-pay, the same as when the visit limit runs out. Cash fees are fixed office rates: adjustment $60, re-exam $50, x-ray $30 per area.</div>
+      <div class="hint">Coinsurance % is what the PATIENT pays (insurance covers the rest). <strong>A copay is never charged above the insurance-allowed amount for a line — if the copay is higher, the patient owes just the allowed amount.</strong> Leave the exam copay blank and a re-exam shares one copay with that day's adjustment; fill it in and the patient owes the visit copay plus the exam copay on exam days. If exam coinsurance is filled in, exams use that % instead of any copay, on top of the visit copay. If exam and x-ray are covered together, one copay covers both when they fall on the same visit, still on top of the visit copay; on a visit with only one of them, that one is charged the same copay. If x-ray coinsurance is filled in, x-rays use that % instead of any copay. The deductible is one running balance shared across adjustments, re-exams, x-rays, TX Phase, and any insurance-billed additional services — each month, the core plan claims it first, then that month's additional services. Once the visit cap is hit, adjustments, re-exams and x-rays all switch to self-pay together. Out-of-pocket max remaining tracks everything the patient pays against that amount; once it's used up, every insurance-billed line becomes $0. <strong>$ limits</strong> cap what insurance itself pays (allowed amount minus the patient's share): the per-visit limit caps each visit, the policy max caps the policy year. Each additional service has its own "counts toward" boxes for the per-visit limit and the policy max (TX chair: policy max only). Whatever insurance would have paid above a limit moves to the patient (never more than the allowed amount or the office fee), and doesn't count toward the out-of-pocket max. Once the policy max is used up, later visits switch to self-pay, the same as when the visit limit runs out. Cash fees are fixed office rates: adjustment $60, re-exam $50, x-ray $30 per area.</div>
       </div>
       <div class="tabpanel" id="tabRenew" style="display:none;">
       <div class="insurance-sub" style="border-top:none;margin-top:0;padding-top:0;">
@@ -406,15 +413,19 @@
             </div>
             <div class="row">
               <div><label>Copay ($)</label><input type="text" id="rnCopay"></div>
+              <div><label>Visits in the new year (blank = the total per year above)</label><input type="text" id="rnVisitCap"></div>
+            </div>
+            <div class="row">
+              <div><label>Exam and x-ray covered together under one copay / coinsurance?</label>
+                <select id="rnTogether" style="width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:5px;font-size:13.5px;margin-bottom:10px;"><option value="">Same as before</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+            </div>
+            <div class="row">
               <div><label>Exam copay ($)</label><input type="text" id="rnCopayExam"></div>
+              <div><label>Exam coinsurance (%)</label><input type="text" id="rnCoinsExam"></div>
             </div>
             <div class="row">
               <div><label>X-ray copay ($)</label><input type="text" id="rnCopayXray"></div>
               <div><label>X-ray coinsurance (%)</label><input type="text" id="rnCoinsXray"></div>
-            </div>
-            <div class="row">
-              <div></div>
-              <div><label>Visits in the new year (blank = the total per year above)</label><input type="text" id="rnVisitCap"></div>
             </div>
             <div class="row">
               <div><label>Out-of-pocket max ($)</label><input type="text" id="rnOop"></div>
@@ -490,11 +501,12 @@
           </div>
           <div class="row">
             <div><label>Allowed: x-ray per area ($)</label><input type="text" id="secFeeXray" placeholder="Blank = same as primary"></div>
-            <div><label>Separate x-ray copay ($) — only if this plan charges one</label><input type="text" id="secCopayXray" placeholder="Blank = x-rays share the visit copay"></div>
+            <div></div>
           </div>
+          <div class="checkbox-row"><input type="checkbox" id="secTogether"><label for="secTogether">Exam and x-ray are covered together under one separate copay</label></div>
           <div class="row">
             <div><label>Separate exam copay ($) — only if this plan charges one</label><input type="text" id="secCopayExam" placeholder="Blank = exams share the visit copay"></div>
-            <div></div>
+            <div><label>Separate x-ray copay ($) — only if this plan charges one</label><input type="text" id="secCopayXray" placeholder="Blank = x-rays share the visit copay"></div>
           </div>
           <div class="hint" style="margin-top:0;">The copay above is charged once per visit. When an exam and x-rays (or an adjustment) on the same visit are billed to this plan, the patient owes one copay for the visit, not one per service. Fill in a separate exam or x-ray copay only if the plan charges its own copay for that service on top of the visit copay.</div>
         </div>
@@ -545,8 +557,12 @@
                 <div><label>Its copay ($)</label><input type="text" id="snCopay"></div>
               </div>
               <div class="row">
-                <div><label>Separate x-ray copay ($) — blank = no change</label><input type="text" id="snCopayXray"></div>
+                <div><label>Exam and x-ray covered together under one separate copay?</label>
+                  <select id="snTogether" style="width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:5px;font-size:13.5px;margin-bottom:10px;"><option value="">Same as before</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+              </div>
+              <div class="row">
                 <div><label>Separate exam copay ($) — blank = no change</label><input type="text" id="snCopayExam"></div>
+                <div><label>Separate x-ray copay ($) — blank = no change</label><input type="text" id="snCopayXray"></div>
               </div>
               <div class="row">
                 <div><label>Allowed: adjustment ($)</label><input type="text" id="snFeeAdj"></div>
@@ -581,7 +597,13 @@
   <div>
     <div class="card" id="cardRevise">
       <h2>Revise an existing plan</h2>
-      <div class="checkbox-row"><input type="checkbox" id="reviseOn"><label for="reviseOn">Revised plan — the patient is changing frequency mid-care (build the ORIGINAL plan above first, with the original start date and insurance, then turn this on)</label></div>
+      <div style="font-size:12.5px;color:#555;margin-bottom:8px;">Build the ORIGINAL plan above first, with the original start date and insurance. Then check what is changing: one or both.</div>
+      <div class="checkbox-row"><input type="checkbox" id="insChangeOn"><label for="insChangeOn">Insurance is changing mid-care (new plan, or no insurance to bill)</label></div>
+      <div id="insChangeBody" style="display:none;margin:0 0 12px;padding:10px;border:1px solid #ddd;border-radius:6px;background:#fcfbf9;">
+        <div style="max-width:260px;"><label>New insurance starts on</label><input type="date" id="insChangeDate"></div>
+        <div id="insChangeNote" style="font-size:12.5px;color:#444;"></div>
+      </div>
+      <div class="checkbox-row"><input type="checkbox" id="reviseOn"><label for="reviseOn">Frequency is changing mid-care</label></div>
       <div id="reviseBody" style="display:none;">
         <div class="row">
           <div><label>Revised as of (date the new frequency starts)</label><input type="date" id="reviseDate"></div>        </div>
@@ -708,10 +730,11 @@
     { key: 'custom', label: 'Custom', responsibility: null }
   ];
   // The custom option's percent comes from the box (percent the patient pays), clamped to 0-100.
-  function currentSavingsOpt() {
-    var opt = SAVINGS_OPTIONS.filter(function(o) { return o.key === state.savingsKey; })[0] || SAVINGS_OPTIONS[0];
+  function currentSavingsOpt() { return savingsOptFor(state.savingsKey, $('customResp').value); }
+  function savingsOptFor(key, respStr) {
+    var opt = SAVINGS_OPTIONS.filter(function(o) { return o.key === key; })[0] || SAVINGS_OPTIONS[0];
     if (opt.key !== 'custom') return opt;
-    var v = parseFloat($('customResp').value);
+    var v = parseFloat(respStr);
     if (isNaN(v)) v = 100;
     v = Math.max(0, Math.min(100, v));
     return { key: 'custom', label: 'Custom', responsibility: v };
@@ -988,6 +1011,7 @@
     carePhase: 'initial', contMonths: 12, contFreq: 1, maintMonths: 12, maintEvery: 2,
     // Revised plan: completed months come from actual visit counts, later months from the new phases.
     revise: { on: false, rows: [], orig: [], saved: null },
+    insChg: { on: false, view: 'new', other: null, savedFind: null },
     includeFinal: true
   };
   // eow phases see 1 visit every everyWeeks weeks (2 = every other week, 3 = every 3 weeks).
@@ -1713,7 +1737,7 @@
     return s === '' ? null : (parseInt(s, 10) || 0);
   }
   // Printed line for the full yearly deductible used after a renewal (only when it applies).
-  function newYearDedText() {
+  function newYearDedText($) {
     var raw = $('mainDeductibleTotal').value.trim().replace(/[$,]/g, '');
     if (!$('renewMonth').value || raw === '') return '';
     if (!$('renewSame').checked && $('rnDeductible').value.trim() !== '') return '';
@@ -1987,8 +2011,83 @@
     return Object.keys(picked).map(Number).sort(function(a, b) { return a - b; });
   }
 
-  // ---- compute plan ----
+  // ---- insurance sets (a patient can switch insurance partway through care) ----
+  // A "set" is everything that belongs to one insurance situation: every box in the Insurance
+  // card, the savings program, and the insurance settings of the additional services / TX chair.
+  // The screen holds the set being viewed; state.insChg.other holds the one that isn't.
+  var SVC_FIELDS = ['billingMode', 'allowedAmount', 'copay', 'coinsurancePct', 'maxCoveredVisits', 'billFullIfZero', 'noExtraCharge', 'countsToPerVisit', 'countsToMax'];
+  function insEls() { return Array.prototype.slice.call(document.querySelectorAll('#cardInsurance input, #cardInsurance select, #customResp')); }
+  function pickSvc(o) { var c = {}; SVC_FIELDS.forEach(function(f) { if (f in o) c[f] = o[f]; }); return c; }
+  function readInsSet() {
+    var set = { v: {}, bolts: {}, tx: pickSvc(state.txPhase), savingsKey: state.savingsKey };
+    insEls().forEach(function(e) { if (e.id) set.v[e.id] = { value: e.value, checked: e.checked }; });
+    state.boltOns.forEach(function(b) { set.bolts[b.key] = pickSvc(b); });
+    return set;
+  }
+  function applySvcSet(set) {
+    Object.assign(state.txPhase, set.tx);
+    state.boltOns.forEach(function(b) { if (set.bolts[b.key]) Object.assign(b, set.bolts[b.key]); });
+  }
+  function insSetFor(which) { var c = state.insChg; return (!c.on || c.view === which) ? readInsSet() : c.other; }
+  function lookupIn(set) { return function(id) { return set.v[id] || document.getElementById(id); }; }
+  // The change date, once it is usable (after the plan start date); otherwise null = not applied yet.
+  function insChangeDateObj() {
+    var d = $('insChangeDate').value, st = $('startDate').value;
+    if (!state.insChg.on || !saneDate(d) || !saneDate(st) || d <= st) return null;
+    return new Date(d + 'T00:00:00');
+  }
   function computePlan() {
+    var D = insChangeDateObj(), origSet = insSetFor('orig');
+    if (!D) {
+      var one = computeWith(origSet, null);
+      one.parts = [{ plan: one, set: origSet }];
+      return one;
+    }
+    // Care before the date is billed under the original set and care from the date on under
+    // the new one, each with its own deductible, visit limit and maximums.
+    var newSet = insSetFor('new');
+    var a = computeWith(origSet, { from: D, isNew: false }), b = computeWith(newSet, { from: D, isNew: true });
+    return mergePlans(a, b, origSet, newSet, D);
+  }
+  function computeWith(set, part) {
+    var keep = readInsSet();
+    applySvcSet(set);
+    try { return computePlanPart(set, part); } finally { applySvcSet(keep); }
+  }
+  function addMaps(x, y) { var o = Object.assign({}, x || {}); Object.keys(y || {}).forEach(function(k) { o[k] = (o[k] || 0) + y[k]; }); return o; }
+  function mergeMonths(A, B) {
+    var by = {};
+    A.concat(B).forEach(function(m) {
+      var t = by[m.monthIdx];
+      if (!t) { by[m.monthIdx] = Object.assign({}, m); return; }
+      Object.keys(m).forEach(function(k) {
+        if (k === 'monthIdx' || k === 'weekStart' || k === 'weekEnd') return;
+        if (typeof m[k] === 'number') t[k] = (t[k] || 0) + m[k];
+        else if (typeof m[k] === 'boolean') t[k] = t[k] || m[k];
+        else if (m[k] && typeof m[k] === 'object') t[k] = addMaps(t[k], m[k]);
+      });
+    });
+    return Object.keys(by).map(Number).sort(function(x, y) { return x - y; }).map(function(k) { return by[k]; });
+  }
+  function mergePlans(a, b, setA, setB, D) {
+    var p = Object.assign({}, b);
+    p.coreMonths = mergeMonths(a.coreMonths, b.coreMonths); p.coreGrand = addMaps(a.coreGrand, b.coreGrand);
+    p.boltMonths = mergeMonths(a.boltMonths, b.boltMonths); p.boltGrand = addMaps(a.boltGrand, b.boltGrand);
+    var core = {}; p.coreMonths.forEach(function(m) { core[m.monthIdx] = m.total; });
+    p.boltMonths.forEach(function(m) { m.combinedTotal = (core[m.monthIdx] || 0) + m.total; });
+    p.combinedGrandTotal = p.coreGrand.total + p.boltGrand.total;
+    p.hasInsurance = a.hasInsurance || b.hasInsurance; p.hasSecondary = a.hasSecondary || b.hasSecondary;
+    p.limitShift = a.limitShift + b.limitShift; p.secLimitShift = a.secLimitShift + b.secLimitShift;
+    p.parts = [{ plan: a, set: setA }, { plan: b, set: setB }];
+    p.insChange = { date: D, monthIdx: b.partFirstMonth, before: a.partVisits, after: b.partVisits };
+    return p;
+  }
+
+  // ---- compute plan ----
+  // part = null for the whole plan, or { from, isNew } to bill only the visits on one side of an insurance change.
+  function computePlanPart(insSet, part) {
+    var $ = lookupIn(insSet);
+    function numVal(id) { return Math.max(0, parseFloat($(id).value) || 0); }
     var built = buildVisits();
     var hasInsurance = $('hasInsurance').checked;
     var deductibleStart = Math.max(0, parseFloat($('deductibleRemaining').value) || 0);
@@ -2000,11 +2099,17 @@
     // adjustment. Filled in = the exam is its own line with its own copay.
     var copayExamRaw = $('copayExam').value.trim();
     var copayExam = copayExamRaw !== '' ? Math.max(0, parseFloat(copayExamRaw) || 0) : null;
+    // Optional: exam coinsurance. Filled in = exams bill at this % on their own line, ignoring any copay.
+    var coinsExamRaw = $('coinsExam').value.trim();
+    var coinsExam = coinsExamRaw !== '' ? Math.max(0, Math.min(100, parseFloat(coinsExamRaw) || 0)) : null;
+    // Exam + x-ray covered together: the exam copay / coinsurance boxes hold the one shared amount.
+    var examXTogether = $('examXrayTogether').checked;
     // Optional: some plans charge a visit copay but coinsurance on x-rays. When this is
     // filled in, x-rays bill at this coinsurance % (ignoring any copay) while
     // adjustments/re-exams keep using the visit copay/coinsurance above.
     var coinsXrayRaw = $('coinsXray').value.trim();
     var coinsXray = coinsXrayRaw !== '' ? Math.max(0, Math.min(100, parseFloat(coinsXrayRaw) || 0)) : null;
+    if (examXTogether) { copayXray = null; coinsXray = null; }
     var deductibleAppliesToCopay = $('deductibleAppliesToCopay').checked;
     var billFullIfZeroCore = $('billFullIfZeroCore').checked;
     var mainVisitCap = parseCap($('mainVisitCap').value);
@@ -2014,7 +2119,7 @@
     var feeAdjAllowed = numVal('feeAdjAllowed');
     var feeReExamAllowed = numVal('feeReExamAllowed');
     var feeXrayAllowedPerArea = numVal('feeXrayAllowedPerArea');
-    var discountPct = currentDiscountPct();
+    var discountPct = 100 - savingsOptFor(insSet.savingsKey, $('customResp').value).responsibility;
 
     var runningDeductible = deductibleStart;
     var mainInsuredCount = 0;
@@ -2052,10 +2157,14 @@
       d.setDate(d.getDate() + Math.floor((visitSlot[v.visitNum] || 0) * 7 / k));
       return d;
     }
+    function inPart(d) { return !part || (!!d && d >= part.from) === part.isNew; }
+    // Switched to no insurance: additional services / TX chair are self-pay too.
+    var svcSelfPay = !!(part && part.isNew && !hasInsurance);
+    var partVisits = 0, partFirstMonth = null;
     // policy year 0 = before the first renewal after the start date, 1 = after it, ...
     function policyYearOf(d) {
       if (!renewMonth || !d || !saneDate(planStartStr)) return 0;
-      var rs = new Date(planStartStr + 'T00:00:00'), n = 0;
+      var rs = (part && part.isNew) ? part.from : new Date(planStartStr + 'T00:00:00'), n = 0;
       for (var y = rs.getFullYear(); y <= rs.getFullYear() + 4; y++) {
         var R = new Date(y, renewMonth - 1, renewDay);
         if (R > rs && R <= d) n++;
@@ -2067,7 +2176,7 @@
     function limitVal(id) { var s = $(id).value.trim(); if (s === '' || /^none$/i.test(s)) return null; return Math.max(0, parseFloat(s.replace(/[$,]/g, '')) || 0); }
     // Renewal-tab version: blank = keep the given base; "none" = no limit.
     function limitPick(id, base) { var s = $(id).value.trim(); if (s === '') return base; return limitVal(id); }
-    var basePolicy = { coins: coinsurancePct, copay: copayGeneral, copayE: copayExam, copayX: copayXray, coinsX: coinsXray, cap: mainVisitCap,
+    var basePolicy = { coins: coinsurancePct, copay: copayGeneral, copayE: copayExam, coinsE: coinsExam, tog: examXTogether, copayX: copayXray, coinsX: coinsXray, cap: mainVisitCap,
       adj: feeAdjAllowed, re: feeReExamAllowed, xr: feeXrayAllowedPerArea, ded: deductibleStart, oop: oopTracked ? runningOOP : null,
       billFull: billFullIfZeroCore, pv: limitVal('insPerVisitMax'), max: limitVal('insMaxRemaining') };
     // After a renewal the visit allowance is the plan's FULL yearly total (when entered), not the
@@ -2083,11 +2192,16 @@
       function pick(id, base) { var v = numOrNull(id); return v === null ? base : v; }
       var capRaw = parseCap($('rnVisitCap').value);
       var oopNew = numOrNull('rnOop');
+      var tog = $('rnTogether').value === '' ? basePolicy.tog : $('rnTogether').value === 'yes';
       return {
         coins: Math.min(100, pick('rnCoins', basePolicy.coins)), copay: pick('rnCopay', basePolicy.copay),
         copayE: numOrNull('rnCopayExam') !== null ? numOrNull('rnCopayExam') : basePolicy.copayE,
-        copayX: numOrNull('rnCopayXray') !== null ? numOrNull('rnCopayXray') : basePolicy.copayX,
-        coinsX: numOrNull('rnCoinsXray') !== null ? Math.min(100, numOrNull('rnCoinsXray')) : basePolicy.coinsX,
+        // A new exam copay with no new exam coinsurance replaces the old coinsurance.
+        coinsE: numOrNull('rnCoinsExam') !== null ? Math.min(100, numOrNull('rnCoinsExam')) : (numOrNull('rnCopayExam') !== null ? null : basePolicy.coinsE),
+        tog: tog,
+        // Same for x-rays: a new x-ray copay with no new x-ray coinsurance replaces the old coinsurance.
+        copayX: tog ? null : (numOrNull('rnCopayXray') !== null ? numOrNull('rnCopayXray') : basePolicy.copayX),
+        coinsX: tog ? null : (numOrNull('rnCoinsXray') !== null ? Math.min(100, numOrNull('rnCoinsXray')) : (numOrNull('rnCopayXray') !== null ? null : basePolicy.coinsX)),
         cap: $('rnVisitCap').value.trim() === '' ? laterBase.cap : capRaw,
         adj: pick('rnFeeAdj', basePolicy.adj), re: pick('rnFeeReExam', basePolicy.re), xr: pick('rnFeeXray', basePolicy.xr),
         ded: pick('rnDeductible', laterBase.ded), oop: oopNew !== null ? oopNew : basePolicy.oop,
@@ -2133,7 +2247,7 @@
     var secBase = {
       mode: $('secMode').value, pct: Math.max(0, Math.min(100, parseFloat($('secPct').value) || 0)),
       ded: Math.max(0, parseFloat($('secDed').value) || 0), cap: parseCap($('secCap').value),
-      coins: secNum('secCoins') || 0, copay: secNum('secCopay') || 0, copayX: secNum('secCopayXray'), copayE: secNum('secCopayExam'),
+      coins: secNum('secCoins') || 0, copay: secNum('secCopay') || 0, copayX: secNum('secCopayXray'), copayE: secNum('secCopayExam'), tog: $('secTogether').checked,
       adj: secNum('secFeeAdj'), re: secNum('secFeeReExam'), xr: secNum('secFeeXray'),
       coversDed: $('secCoversDed').checked,
       pv: limitVal('secPerVisitMax'), max: limitVal('secMaxRemaining')
@@ -2150,7 +2264,7 @@
         pct: Math.min(100, pickN('snPct', secBase.pct)),
         ded: pickN('snDed', secBase.ded),
         cap: $('snCap').value.trim() === '' ? secLater.cap : parseCap($('snCap').value),
-        coins: pickN('snCoins', secBase.coins), copay: pickN('snCopay', secBase.copay), copayX: pickN('snCopayXray', secBase.copayX), copayE: pickN('snCopayExam', secBase.copayE),
+        coins: pickN('snCoins', secBase.coins), copay: pickN('snCopay', secBase.copay), copayX: pickN('snCopayXray', secBase.copayX), copayE: pickN('snCopayExam', secBase.copayE), tog: $('snTogether').value === '' ? secBase.tog : $('snTogether').value === 'yes',
         adj: pickN('snFeeAdj', secBase.adj), re: pickN('snFeeReExam', secBase.re), xr: pickN('snFeeXray', secBase.xr),
         coversDed: $('snCoversDed').value === 'yes' ? true : ($('snCoversDed').value === 'no' ? false : secBase.coversDed),
         pv: limitPick('snPerVisitMax', secBase.pv), max: limitPick('snMax', secLater.max)
@@ -2158,7 +2272,7 @@
     }
     function secYearOf(d) {
       if (!secRenewMonth || !d || !saneDate(planStartStr)) return 0;
-      var rs = new Date(planStartStr + 'T00:00:00'), n = 0;
+      var rs = (part && part.isNew) ? part.from : new Date(planStartStr + 'T00:00:00'), n = 0;
       for (var y = rs.getFullYear(); y <= rs.getFullYear() + 4; y++) {
         var R = new Date(y, secRenewMonth - 1, secRenewDay);
         if (R > rs && R <= d) n++;
@@ -2229,23 +2343,28 @@
     // Exam / x-ray / adjustment lines billed to the secondary as primary. X-rays share the
     // visit copay unless the plan has its own separate x-ray copay. Same for exams.
     function secSeparateCopay(kind) {
-      var c = kind === 'xray' ? secPol.copayX : ((kind === 'reexam' || kind === 'anniv') ? secPol.copayE : null);
+      var c = kind === 'xray' ? (secPol.tog ? secPol.copayE : secPol.copayX) : ((kind === 'reexam' || kind === 'anniv') ? secPol.copayE : null);
       return c === undefined ? null : c;
     }
     function secCoreAsPrimary(a, kind, cashFull) {
       var sepCopay = secSeparateCopay(kind);
-      if (sepCopay !== null) return secAsPrimary(a, sepCopay, secPol.coins, false, cashFull, false);
+      if (sepCopay !== null) return secAsPrimary(a, sepCopay, secPol.coins, false, cashFull, secPol.tog ? 'examx' : false);
       return secAsPrimary(a, secPol.copay, secPol.coins, false, cashFull, true);
     }
     // When the primary (e.g. Medicare) doesn't cover a line, the secondary can act as the
     // PRIMARY for it: its own deductible, copay / coinsurance and allowed amounts apply.
     var secBillsU = secActive && $('secBillsUncovered').checked;
+    var secExamXUsed = 0; // same, for one copay covering the exam and the x-ray together
     var secVisitCopayUsed = 0; // how much of the secondary's visit copay this visit has charged so far
     var secSkip = false; // set just before applyLine for lines already charged by the secondary
     function secPrimaryCharge(allowed, copayAmt, coinsPct, noExtra, shareVisit) {
       if (!(allowed > 0)) return 0;
       var useCopay = !noExtra && copayAmt > 0, pct = noExtra ? 0 : coinsPct, raw;
-      if (useCopay && shareVisit) {
+      if (useCopay && shareVisit === 'examx') {
+        raw = Math.min(Math.max(0, copayAmt - secExamXUsed), allowed);
+        secExamXUsed += raw;
+      }
+      else if (useCopay && shareVisit) {
         // One copay per visit: whatever part of it earlier lines on this visit already
         // charged is not charged again.
         raw = Math.min(Math.max(0, copayAmt - secVisitCopayUsed), allowed);
@@ -2282,13 +2401,14 @@
         var a = secAllowedFor(kind, cashFull);
         if (a === null || a <= 0) return 0;
         var sepAmt = secSeparateCopay(kind), sepX = sepAmt !== null;
-        var lineCopay = sepX ? sepAmt : (secPol.copay > 0 ? Math.max(0, secPol.copay - secVisitCopayUsed) : 0);
+        var lineCopay = sepX ? (secPol.tog ? Math.max(0, sepAmt - secExamXUsed) : sepAmt) : (secPol.copay > 0 ? Math.max(0, secPol.copay - secVisitCopayUsed) : 0);
         var hasCopay = sepX ? sepAmt > 0 : secPol.copay > 0;
         var patientShare = hasCopay ? Math.min(lineCopay, a) : a * (secPol.coins / 100);
         var primaryAllowed = kind.indexOf('adj:') === 0 ? feeAdjAllowed : ((kind === 'reexam' || kind === 'anniv') ? feeReExamAllowed : feeXrayAllowedPerArea * (CASH.xrayPerArea ? cashFull / CASH.xrayPerArea : 0));
         var primaryPaid = Math.max(0, primaryAllowed - owed);
         pay = Math.min(remaining, Math.max(0, (a - patientShare) - primaryPaid));
         // Whatever the patient keeps on this line counts toward the one visit copay.
+        if (hasCopay && sepX && secPol.tog) secExamXUsed += Math.min(lineCopay, Math.max(0, owed - pay));
         if (hasCopay && !sepX) secVisitCopayUsed += Math.min(lineCopay, Math.max(0, owed - pay));
       }
       return secLimit(Math.max(0, Math.min(owed, pay)));
@@ -2306,7 +2426,7 @@
       }
       runningDeductible = s.ded; runningOOP = s.oop; runningMax = s.max; perVisitLimit = p.pv;
       if (renewResetVisits) { mainInsuredCount = s.main; boltInsuredCount = s.bolt; txInsuredCount = s.tx; }
-      coinsurancePct = p.coins; copayGeneral = p.copay; copayExam = p.copayE; copayXray = p.copayX; coinsXray = p.coinsX; mainVisitCap = p.cap;
+      coinsurancePct = p.coins; copayGeneral = p.copay; copayExam = p.copayE; coinsExam = p.coinsE; examXTogether = p.tog; copayXray = p.copayX; coinsXray = p.coinsX; mainVisitCap = p.cap;
       feeAdjAllowed = p.adj; feeReExamAllowed = p.re; feeXrayAllowedPerArea = p.xr; billFullIfZeroCore = p.billFull;
       curPolicyYear = y;
     }
@@ -2497,8 +2617,10 @@
       var cm = coreMonths[monthIdx] = coreMonths[monthIdx] || newCoreMonth(monthIdx, wr.weekStart, wr.weekEnd);
 
       wr.visitsHere.forEach(function(v) {
+        if (!inPart(visitDate(v))) return;
+        partVisits++; if (partFirstMonth === null) partFirstMonth = monthIdx;
         enterYears(visitDate(v));
-        secVisitCounted = false; secVisitOK = true; secVisitCopayUsed = 0;
+        secVisitCounted = false; secVisitOK = true; secVisitCopayUsed = 0; secExamXUsed = 0;
         curVisitKey = v.visitNum; linePV = true; lineMax = true;
         if (v.isAnniversary) cm.hasAnniversary = true;
 
@@ -2530,6 +2652,7 @@
         var visitCovered = hasInsurance && (mainVisitCap === null || mainInsuredCount < mainVisitCap) && !primaryMaxOut();
         primaryCapOut = hasInsurance && ((mainVisitCap !== null && mainInsuredCount >= mainVisitCap) || primaryMaxOut());
         var visitExamOwed = 0;
+        var pairXrayOwed = null, pairXrayDed = 0; // x-ray's share when one copay covers the exam and the x-ray
 
         mainLines.forEach(function(type) {
           var cashFull, owed, bucket;
@@ -2550,8 +2673,8 @@
               // patient owes ONE copay (or the combined allowed, if that is lower),
               // not a copay per line. The combined amount is charged once, on the
               // adjustment line (capped at its fee); the re-exam line gets the rest.
-              // Exception: a separate exam copay was entered, so each line has its own copay.
-              var combineVisit = copayExam === null && copayGeneral > 0 && v.isReExam && feeAdjAllowed > 0 && feeReExamAllowed > 0;
+              // Exception: a separate exam copay or coinsurance was entered, so the exam is its own line.
+              var combineVisit = copayExam === null && coinsExam === null && copayGeneral > 0 && v.isReExam && feeAdjAllowed > 0 && feeReExamAllowed > 0;
               if (combineVisit && type === 'adjustment') {
                 var combinedOwed = chargeInsuranceLine(feeAdjAllowed + feeReExamAllowed * (v.reEvalUnits || 1), copayGeneral, coinsurancePct);
                 combinedOwed = primaryLimit(feeAdjAllowed + feeReExamAllowed * (v.reEvalUnits || 1), cashFull + CASH.reexam * (v.reEvalUnits || 1), combinedOwed, true);
@@ -2561,8 +2684,22 @@
                 owed = visitExamOwed;
               } else {
                 var lineCopayAmt = (type === 'reexam' && copayExam !== null) ? copayExam : copayGeneral;
-                owed = chargeInsuranceLine(allowed, lineCopayAmt * units, coinsurancePct);
-                owed = primaryLimit(allowed, cashFull, owed, true);
+                var lineCoins = coinsurancePct;
+                if (type === 'reexam' && coinsExam !== null) { lineCopayAmt = 0; lineCoins = coinsExam; }
+                // Exam + x-ray under one copay: charged once on the combined allowed amount. The exam
+                // line carries it (up to the exam fee) and the x-ray line gets whatever is left.
+                var pairXAllowed = feeXrayAllowedPerArea * (v.xrayAreas || 0);
+                if (type === 'reexam' && examXTogether && coinsExam === null && copayExam > 0 && v.isXray && pairXAllowed > 0) {
+                  var pairOwed = chargeInsuranceLine(allowed + pairXAllowed, copayExam, coinsurancePct);
+                  var pairDed = pendingDedPart;
+                  pairOwed = primaryLimit(allowed + pairXAllowed, cashFull + CASH.xrayPerArea * v.xrayAreas, pairOwed, true);
+                  owed = Math.min(pairOwed, cashFull);
+                  pairXrayOwed = pairOwed - owed;
+                  pendingDedPart = Math.min(pairDed, owed); pairXrayDed = pairDed - pendingDedPart;
+                } else {
+                  owed = chargeInsuranceLine(allowed, lineCopayAmt * units, lineCoins);
+                  owed = primaryLimit(allowed, cashFull, owed, true);
+                }
               }
               bucket = 'insurance';
             } else {
@@ -2587,8 +2724,13 @@
               var xCopay = copayXray != null ? copayXray : copayGeneral;
               var xCoins = coinsurancePct;
               if (coinsXray != null) { xCopay = 0; xCoins = coinsXray; }
-              owed = chargeInsuranceLine(allowedX, xCopay, xCoins);
-              owed = primaryLimit(allowedX, cashFull, owed, true);
+              if (examXTogether && coinsExam !== null) { xCopay = 0; xCoins = coinsExam; }
+              else if (examXTogether && copayExam !== null) xCopay = copayExam;
+              if (pairXrayOwed !== null) { owed = pairXrayOwed; pendingDedPart = pairXrayDed; }
+              else {
+                owed = chargeInsuranceLine(allowedX, xCopay, xCoins);
+                owed = primaryLimit(allowedX, cashFull, owed, true);
+              }
               bucket = 'insurance';
             } else {
               var acOwedX = secAfterCapOwed('xray', cashFull);
@@ -2605,13 +2747,14 @@
       });
 
       txPhasesForMonth(monthIdx).forEach(function(p) {
+        if (!inPart(weekStartDate(wr.weekStart))) return;
         enterYears(weekStartDate(wr.weekStart));
         curVisitKey = null;   // TX chair is billed by month, so no per-visit limit
         linePV = false; lineMax = state.txPhase.countsToMax !== false;
         var cashFull = CASH.txPhase, owed, bucket;
         var txNotCovered = state.txPhase.billFullIfZero && state.txPhase.allowedAmount <= 0 && !state.txPhase.noExtraCharge;
         var txMaxOut = lineMax && (secBillsU ? secMaxOut() : primaryMaxOut());
-        if (state.txPhase.billingMode === 'selfpay' || txNotCovered || txMaxOut) { owed = cashFull; bucket = 'selfpay'; }
+        if (svcSelfPay || state.txPhase.billingMode === 'selfpay' || txNotCovered || txMaxOut) { owed = cashFull; bucket = 'selfpay'; }
         else {
           if (state.txPhase.maxCoveredVisits === null || txInsuredCount < state.txPhase.maxCoveredVisits) {
             txInsuredCount++;
@@ -2635,7 +2778,7 @@
       // of the deductible for this month, before moving on to the next month's core.
       wr.visitsHere.forEach(function(v) {
         var lines = visitBoltOns[v.visitNum] || [];
-        if (!lines.length) return;
+        if (!lines.length || !inPart(visitDate(v))) return;
         enterYears(visitDate(v));
         curVisitKey = v.visitNum;
         var bm = boltMonths[monthIdx] = boltMonths[monthIdx] || newBoltMonth(monthIdx, wr.weekStart, wr.weekEnd);
@@ -2649,7 +2792,7 @@
           var cashFull = b.cash, owed, bucket;
           var boltNotCovered = b.billFullIfZero && b.allowedAmount <= 0 && !b.noExtraCharge;
           var boltMaxOut = lineMax && (secBillsU ? secMaxOut() : primaryMaxOut());
-          if (b.billingMode === 'selfpay' || boltNotCovered || boltMaxOut) { owed = cashFull; bucket = 'selfpay'; }
+          if (svcSelfPay || b.billingMode === 'selfpay' || boltNotCovered || boltMaxOut) { owed = cashFull; bucket = 'selfpay'; }
           else {
             if (b.maxCoveredVisits === null || boltInsuredCount[b.key] < b.maxCoveredVisits) {
               boltInsuredCount[b.key]++;
@@ -2675,6 +2818,7 @@
       var grand = { subtotal: 0, insuranceSavings: 0, selfPaySavings: 0, total: 0, insuranceVisits: 0, selfPayVisits: 0 };
       list.forEach(function(m) {
         m.selfPaySavings = m.selfPayCash * (discountPct / 100);
+        m.kindSelfSav = {}; Object.keys(m.kindSelf || {}).forEach(function(k) { m.kindSelfSav[k] = m.kindSelf[k] * (discountPct / 100); });
         m.total = m.subtotal - m.insuranceSavings - m.selfPaySavings;
         grand.subtotal += m.subtotal; grand.insuranceSavings += m.insuranceSavings;
         grand.selfPaySavings += m.selfPaySavings; grand.total += m.total;
@@ -2705,6 +2849,7 @@
       coreMonths: coreResult.list, coreGrand: coreResult.grand,
       boltMonths: boltResult.list, boltGrand: boltResult.grand,
       combinedGrandTotal: combinedGrandTotal,
+      partVisits: partVisits, partFirstMonth: partFirstMonth,
       discountPct: discountPct, hasInsurance: hasInsurance, hasSecondary: secActive,
       deductibleRemainingAfter: runningDeductible,
       oopTracked: oopTracked, oopRemainingAfter: runningOOP,
@@ -2975,23 +3120,8 @@
     var name = $('patientName').value.trim();
     var startDateStr = $('startDate').value;
     var skipList = parseSkipWeeks();
-    var insurancePlanName = $('insurancePlanName').value.trim();
     var practiceName = $('practiceName').value.trim() || 'Burke Larsen, DC';
     var practicePhone = $('practicePhone').value.trim();
-    var visitCap = parseCap($('mainVisitCap').value);
-    var visitTotal = $('mainVisitTotal').value.trim() === '' ? null : parseCap($('mainVisitTotal').value);
-    // e.g. "8 visits available of 20 per year" (the total only shows when it differs)
-    function visitsText(cap, total) { return cap + ' visits available' + (total !== null && total !== cap ? ' of ' + total + ' per year' : ''); }
-    // "$ limits" lines for a policy: per-visit limit, then policy max remaining (of the yearly total when it differs).
-    function limitLines(pvId, maxId, totalId) {
-      function lv(id) { var t = $(id).value.trim(); if (t === '' || /^none$/i.test(t)) return null; return Math.max(0, parseFloat(t.replace(/[$,]/g, '')) || 0); }
-      var out = [], pv = lv(pvId), mx = lv(maxId), tot = $(totalId).value.trim() === '' ? mx : lv(totalId);
-      var scope = '';
-      if (pv !== null) out.push('Insurance pays up to ' + money(pv) + ' per visit' + scope);
-      if (mx !== null) out.push('Policy max remaining: ' + money(mx) + (tot !== null && Math.abs(tot - mx) > 0.005 ? ' of ' + money(tot) + ' per year' : '') + scope);
-      return out;
-    }
-
     // Core chiropractic care only — bolt-on/additional services get their own
     // separate page (buildAdditionalServicesPage below), matching the office's
     // real two-form paperwork rather than folding everything into one table.
@@ -3042,7 +3172,7 @@
     }, { fullCost: 0, insContribution: 0, savings: 0, total: 0 });
 
     var totalInsuranceSavings = plan.coreGrand.insuranceSavings;
-    var savingsOpt = currentSavingsOpt();
+    var usesSavings = function() { var ks = Array.prototype.slice.call(arguments); return plan.parts.some(function(p) { return ks.indexOf(p.set.savingsKey) >= 0; }); };
     var box = function(checked) { return checked ? '☑' : '☐'; };
 
     var anyXray = plan.xrayVisitNums.length > 0;
@@ -3068,7 +3198,8 @@
       return Math.max(1, Math.round(plan.planWeeks / 4));
     })();
     var examEvery = (state.phases[0] && state.phases[0].reExamInterval) || 12;
-    var coreTitle = state.revise.on ? 'Revised Plan of Care' : careKind === 'maint' ? 'Recommendations for Maintenance Care'
+    var isRevised = state.revise.on || !!plan.insChange;
+    var coreTitle = isRevised ? 'Revised Plan of Care' : careKind === 'maint' ? 'Recommendations for Maintenance Care'
       : (careKind === 'cont' ? 'Recommendations for Continued Corrective Care' : 'Recommendations for Initial Intensive Care');
     var timeframeHead = (careKind === 'maint' ? 'Maintenance Care Timeframe' : (careKind === 'cont' ? 'Continued Care Timeframe' : 'Initial Care Timeframe')) +
       (state.presetLength === PREGNANCY_KEY ? '' : ': ' + careMonths + ' month' + (careMonths === 1 ? '' : 's'));
@@ -3129,6 +3260,11 @@
       }
       (changeNotes[cmHit.monthIdx] = changeNotes[cmHit.monthIdx] || []).push({ t: txt, bottom: !!(isPregPrint && midRow && !p.freeEventBefore), mid: !!(pi === 0 && revW && midRow) });
     });
+    if (plan.insChange && plan.insChange.monthIdx !== null) {
+      var newP = plan.parts[1], newNm = newP.set.v.insurancePlanName.value.trim(), icM = plan.insChange.monthIdx;
+      var icLater = state.revise.on && $('insChangeDate').value >= $('reviseDate').value, icList = changeNotes[icM] = changeNotes[icM] || [];
+      icList[icLater ? 'push' : 'unshift']({ mid: icLater && icList.some(function(n) { return n.mid; }), t: (newP.plan.hasInsurance ? '▶ Insurance change as of ' : '▶ No insurance billed as of ') + fmtShortDate(plan.insChange.date) + (newP.plan.hasInsurance && newNm ? ': ' + newNm : '') });
+    }
     // Planned exam visits, numbered from the first visit of the plan, so nobody has to count.
     // (revised plans list only the exams going forward, never the actual past ones)
     // Revised plans number these from the revision date unless the office chose start-of-care numbering.
@@ -3158,14 +3294,14 @@
 
     var html = '';
     // Revised plans carry extra rows and notes, so the page is set a little tighter to stay on one sheet.
-    html += '<div class="pv-page' + (state.revise.on ? ' pv-compact' : '') + '">';
+    html += '<div class="pv-page' + (isRevised ? ' pv-compact' : '') + '">';
 
     html += '<div class="pv-header">';
     html += '<div class="pv-header-left">' + (LOGO_DATA_URI ? '<img class="pv-logo" src="' + LOGO_DATA_URI + '">' : '') + '<span class="pv-title">' + coreTitle + '</span></div>';
     html += '<div class="pv-header-right">' + escapeHtml(practiceName) + (practicePhone ? '<br>' + escapeHtml(practicePhone) : '') + '</div>';
     html += '</div>';
     // a revised plan shows the date it was revised, not the original start date
-    var headDate = (state.revise.on && saneDate($('reviseDate').value)) ? $('reviseDate').value : (startDateStr || '');
+    var headDate = (state.revise.on && saneDate($('reviseDate').value)) ? $('reviseDate').value : (plan.insChange ? $('insChangeDate').value : (startDateStr || ''));
     html += '<div class="pv-patient-row"><div>Patient Name: <span class="pv-fill">' + escapeHtml(name) + '</span></div><div>Date: <span class="pv-fill">' + headDate + '</span></div></div>';
     html += '<div class="pv-disclaimer">' + disclaimerText + '</div>';
 
@@ -3174,7 +3310,7 @@
     html += '<div class="col"><h4>Intensity</h4>' +
       (careKind ? '<div><b>' + Math.max(1, Math.ceil(careMonths / 3)) + '</b> Wellness Workshops (1 per quarter, minimum)</div>'
         // Initial care: 2 workshops in the first month, then 1 for each month after (one per row of the table).
-        : (state.revise.on ? '' : '<div><b>' + (plan.coreMonths.length + 1) + '</b> Wellness Workshops (2 in month 1, then 1 per month)</div>')) +
+        : (isRevised ? '' : '<div><b>' + (plan.coreMonths.length + 1) + '</b> Wellness Workshops (2 in month 1, then 1 per month)</div>')) +
       '<div>' + box(true) + ' Re-Evals &amp; Progress Reports: ' + plan.reExamVisitNums.length + (finalOn ? ' (incl. anniversary exam)' : '') + '</div>' +
       '<div>' + box(anyXray) + ' Re-X-Rays: ' + plan.xrayVisitNums.length + '</div>' +
       '<div>' + box(txActive) + ' Traction (TX Chair)</div>' +
@@ -3184,16 +3320,36 @@
       '<div><b>' + money(plan.coreGrand.total) + '</b> total estimated cost to you' + (boltActive ? ' (chiropractic care only — see attached for additional services)' : '') + '</div>' +
       '<h4 style="margin-top:6px;">Estimated Savings</h4>' +
       '<div>' + box(totalInsuranceSavings > 0) + ' Insurance Contribution: ' + money(totalInsuranceSavings) + '</div>' +
-      '<div>' + box(state.savingsKey === 'admin') + ' Administrative Savings</div>' +
-      (careKind === 'maint' ? '' : '<div>' + box(state.savingsKey === '2nd' || state.savingsKey === '3rd' || state.savingsKey === '4th') + ' Family Tiered Savings</div>') +
-      '<div>' + box(state.savingsKey === 'military') + ' Military Savings</div>' +
-      (state.savingsKey === 'carecredit' ? '<div>' + box(true) + ' Care Credit Savings</div>' : '') +
+      '<div>' + box(usesSavings('admin')) + ' Administrative Savings</div>' +
+      (careKind === 'maint' ? '' : '<div>' + box(usesSavings('2nd', '3rd', '4th')) + ' Family Tiered Savings</div>') +
+      '<div>' + box(usesSavings('military')) + ' Military Savings</div>' +
+      (usesSavings('carecredit') ? '<div>' + box(true) + ' Care Credit Savings</div>' : '') +
       '</div>';
     html += '</div>';
 
     html += '<div class="pv-summary-box" style="grid-template-columns:1fr 1fr;background:#e7eff5;">';
     // The Denneroll is never offered on pregnancy plans.
     var dennerollOn = $('incDenneroll').checked && state.presetLength !== PREGNANCY_KEY;
+    // Everything printed about ONE insurance situation: full lines for the financial page (col),
+    // a one-line version (brief) and the worksheet note (sheet).
+    function insTextFor(prt) {
+    var plan = prt.plan, $ = lookupIn(prt.set);
+    function numVal(id) { return Math.max(0, parseFloat($(id).value) || 0); }
+    var insurancePlanName = $('insurancePlanName').value.trim();
+    var visitCap = parseCap($('mainVisitCap').value);
+    var visitTotal = $('mainVisitTotal').value.trim() === '' ? null : parseCap($('mainVisitTotal').value);
+    // e.g. "8 visits available of 20 per year" (the total only shows when it differs)
+    function visitsText(cap, total) { return cap + ' visits available' + (total !== null && total !== cap ? ' of ' + total + ' per year' : ''); }
+    // "$ limits" lines for a policy: per-visit limit, then policy max remaining (of the yearly total when it differs).
+    function limitLines(pvId, maxId, totalId) {
+      function lv(id) { var t = $(id).value.trim(); if (t === '' || /^none$/i.test(t)) return null; return Math.max(0, parseFloat(t.replace(/[$,]/g, '')) || 0); }
+      var out = [], pv = lv(pvId), mx = lv(maxId), tot = $(totalId).value.trim() === '' ? mx : lv(totalId);
+      var scope = '';
+      if (pv !== null) out.push('Insurance pays up to ' + money(pv) + ' per visit' + scope);
+      if (mx !== null) out.push('Policy max remaining: ' + money(mx) + (tot !== null && Math.abs(tot - mx) > 0.005 ? ' of ' + money(tot) + ' per year' : '') + scope);
+      return out;
+    }
+
     var renewMo = parseInt($('renewMonth').value, 10) || 0;
     var renewText = renewMo ? 'Policy renews ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][renewMo - 1] + ' ' + (parseInt($('renewDay').value, 10) || 1) +
       ($('renewReset').checked ? ' — insurance visits reset' : '') + ($('renewSame').checked ? '' : ' — new policy details apply') : '';
@@ -3211,9 +3367,12 @@
       if (v('rnCopay') !== '') cc.push('Copay: ' + money(parseFloat(v('rnCopay')) || 0));
       if (v('rnCoins') !== '') cc.push('Coinsurance: ' + (parseFloat(v('rnCoins')) || 0) + '%');
       if (cc.length) lines.push(cc.join(' · '));
-      if (v('rnCopayExam') !== '') lines.push('Exam copay: ' + money(parseFloat(v('rnCopayExam')) || 0));
-      if (v('rnCopayXray') !== '') lines.push('X-ray copay: ' + money(parseFloat(v('rnCopayXray')) || 0));
-      if (v('rnCoinsXray') !== '') lines.push('X-ray coinsurance: ' + (parseFloat(v('rnCoinsXray')) || 0) + '%');
+      var rnTog = v('rnTogether') === '' ? $('examXrayTogether').checked : v('rnTogether') === 'yes';
+      if (rnTog !== $('examXrayTogether').checked) lines.push('Exam and x-ray covered ' + (rnTog ? 'together' : 'separately'));
+      if (v('rnCopayExam') !== '') lines.push(examLbl(rnTog) + ' copay: ' + money(parseFloat(v('rnCopayExam')) || 0));
+      if (v('rnCoinsExam') !== '') lines.push(examLbl(rnTog) + ' coinsurance: ' + (parseFloat(v('rnCoinsExam')) || 0) + '%');
+      if (!rnTog && v('rnCopayXray') !== '') lines.push('X-ray copay: ' + money(parseFloat(v('rnCopayXray')) || 0));
+      if (!rnTog && v('rnCoinsXray') !== '') lines.push('X-ray coinsurance: ' + (parseFloat(v('rnCoinsXray')) || 0) + '%');
       if (v('rnOop') !== '') lines.push('Out-of-pocket max remaining: ' + money(parseFloat(v('rnOop')) || 0));
       if (v('rnPerVisitMax') !== '') lines.push(/^none$/i.test(v('rnPerVisitMax')) ? 'No per-visit $ limit' : 'Insurance pays up to ' + money(parseFloat(v('rnPerVisitMax').replace(/[$,]/g, '')) || 0) + ' per visit');
       if (v('rnMax') !== '') lines.push(/^none$/i.test(v('rnMax')) ? 'No policy $ max' : 'Policy max: ' + money(parseFloat(v('rnMax').replace(/[$,]/g, '')) || 0));
@@ -3241,8 +3400,8 @@
       if ($('secMode').value === 'cob' || $('secBillsUncovered').checked || $('secBillsAfterCap').checked) {
         var cc = [];
         if (sv('secCopay') !== '') cc.push('Copay: ' + money(parseFloat(sv('secCopay')) || 0) + ' per visit');
-        if (sv('secCopayExam') !== '') cc.push('Exam copay: ' + money(parseFloat(sv('secCopayExam')) || 0));
-        if (sv('secCopayXray') !== '') cc.push('X-ray copay: ' + money(parseFloat(sv('secCopayXray')) || 0));
+        if (sv('secCopayExam') !== '') cc.push(examLbl($('secTogether').checked) + ' copay: ' + money(parseFloat(sv('secCopayExam')) || 0));
+        if (!$('secTogether').checked && sv('secCopayXray') !== '') cc.push('X-ray copay: ' + money(parseFloat(sv('secCopayXray')) || 0));
         if (sv('secCoins') !== '') cc.push('Coinsurance: ' + (parseFloat(sv('secCoins')) || 0) + '%');
         if (cc.length) out.push(cc.join(' · '));
         if (forSheet) {
@@ -3265,8 +3424,10 @@
           if (sv('snCap') !== '') nw.push((parseInt(sv('snCap'), 10) || 0) + ' visits');
           if (sv('snDed') !== '') nw.push('Deductible: ' + money(parseFloat(sv('snDed')) || 0));
           if (sv('snCopay') !== '') nw.push('Copay: ' + money(parseFloat(sv('snCopay')) || 0) + ' per visit');
-          if (sv('snCopayExam') !== '') nw.push('Exam copay: ' + money(parseFloat(sv('snCopayExam')) || 0));
-          if (sv('snCopayXray') !== '') nw.push('X-ray copay: ' + money(parseFloat(sv('snCopayXray')) || 0));
+          var snTog = sv('snTogether') === '' ? $('secTogether').checked : sv('snTogether') === 'yes';
+          if (snTog !== $('secTogether').checked) nw.push('Exam and x-ray covered ' + (snTog ? 'together' : 'separately'));
+          if (sv('snCopayExam') !== '') nw.push(examLbl(snTog) + ' copay: ' + money(parseFloat(sv('snCopayExam')) || 0));
+          if (!snTog && sv('snCopayXray') !== '') nw.push('X-ray copay: ' + money(parseFloat(sv('snCopayXray')) || 0));
           if (sv('snCoins') !== '') nw.push('Coinsurance: ' + (parseFloat(sv('snCoins')) || 0) + '%');
           if (sv('snCoversDed')) nw.push(sv('snCoversDed') === 'yes' ? 'Pays primary\'s deductible portion' : 'Primary\'s deductible portion stays with patient');
           if (sv('snPerVisitMax') !== '') nw.push(/^none$/i.test(sv('snPerVisitMax')) ? 'No per-visit $ limit' : 'Pays up to ' + money(parseFloat(sv('snPerVisitMax').replace(/[$,]/g, '')) || 0) + ' per visit');
@@ -3282,23 +3443,58 @@
       return out;
     }
     var secHeading = $('secType').value === 'medigap' ? 'Medicare Supplement' : 'Secondary Insurance';
-    html += '<div class="col"><h4>Insurance</h4>' +
+    var colHtml = '' +
       (plan.hasInsurance
         ? '<div>' + (insurancePlanName ? escapeHtml(insurancePlanName) : 'On file') + (visitCap !== null ? ' — ' + visitsText(visitCap, visitTotal) : '') + '</div>' +
           '<div>Deductible remaining at start: ' + money(numVal('deductibleRemaining')) + '</div>' +
-          (newYearDedText() ? '<div>' + newYearDedText() + '</div>' : '') +
+          (newYearDedText($) ? '<div>' + newYearDedText($) + '</div>' : '') +
           '<div>Copay: ' + money(numVal('copayGeneral')) + ' · Coinsurance: ' + ($('coinsurancePct').value || 0) + '%</div>' +
-          ($('copayExam').value.trim() !== '' ? '<div>Exam copay: ' + money(parseFloat($('copayExam').value) || 0) + '</div>' : '') +
-          ($('copayXray').value.trim() !== '' ? '<div>X-ray copay: ' + money(parseFloat($('copayXray').value) || 0) + '</div>' : '') +
-          ($('coinsXray').value.trim() !== '' ? '<div>X-ray coinsurance: ' + (parseFloat($('coinsXray').value) || 0) + '%</div>' : '') +
+          ($('copayExam').value.trim() !== '' ? '<div>' + examLbl($('examXrayTogether').checked) + ' copay: ' + money(parseFloat($('copayExam').value) || 0) + '</div>' : '') +
+          ($('coinsExam').value.trim() !== '' ? '<div>' + examLbl($('examXrayTogether').checked) + ' coinsurance: ' + (parseFloat($('coinsExam').value) || 0) + '%</div>' : '') +
+          (!$('examXrayTogether').checked && $('copayXray').value.trim() !== '' ? '<div>X-ray copay: ' + money(parseFloat($('copayXray').value) || 0) + '</div>' : '') +
+          (!$('examXrayTogether').checked && $('coinsXray').value.trim() !== '' ? '<div>X-ray coinsurance: ' + (parseFloat($('coinsXray').value) || 0) + '%</div>' : '') +
           (plan.oopTracked ? '<div>Out-of-pocket max remaining: ' + money(numVal('oopRemaining')) + '</div>' : '') +
           limitLines('insPerVisitMax', 'insMaxRemaining', 'insMaxTotal').map(function(t) { return '<div>' + t + '</div>'; }).join('') +
           (renewText ? '<div>' + renewText + '</div>' : '') +
           (renewChangeLines(false).length ? '<div style="margin-top:4px;"><b>New policy year:</b></div>' + renewChangeLines(false).map(function(t) { return '<div>' + t + '</div>'; }).join('') : '') +
           (plan.hasSecondary ? '<div style="margin-top:6px;"><b>' + secHeading + ':</b></div>' + secPrintLines(false).map(function(t) { return '<div>' + t + '</div>'; }).join('') : '')
-        : '<div>Self-pay — no insurance billed on this plan</div>') +
-      '</div>';
-    html += '<div class="col"><h4>Savings Program</h4><div>' + (savingsOpt.key === 'none' ? 'None / full fee' : savingsOpt.label + ' — ' + (100 - savingsOpt.responsibility) + '% off self-pay charges') + '</div>' +
+        : '<div>Self-pay — no insurance billed on this plan</div>');
+    var sheetTxt = !plan.hasInsurance ? 'No insurance billed (self-pay)' : ('Insurance' + (insurancePlanName ? ': ' + insurancePlanName : '') + (visitCap !== null ? ' — ' + visitsText(visitCap, visitTotal) : '') +
+          ' · Deductible remaining at start ' + money(numVal('deductibleRemaining')) + (newYearDedText($) ? ' · ' + newYearDedText($) : '') + ' · Copay ' + money(numVal('copayGeneral')) + ' · Coinsurance ' + ($('coinsurancePct').value || 0) + '%' +
+          ($('copayExam').value.trim() !== '' ? ' · ' + examLbl($('examXrayTogether').checked) + ' copay ' + money(parseFloat($('copayExam').value) || 0) : '') +
+          ($('coinsExam').value.trim() !== '' ? ' · ' + examLbl($('examXrayTogether').checked) + ' coinsurance ' + (parseFloat($('coinsExam').value) || 0) + '%' : '') +
+          (!$('examXrayTogether').checked && $('copayXray').value.trim() !== '' ? ' · X-ray copay ' + money(parseFloat($('copayXray').value) || 0) : '') +
+          (!$('examXrayTogether').checked && $('coinsXray').value.trim() !== '' ? ' · X-ray coinsurance ' + (parseFloat($('coinsXray').value) || 0) + '%' : '') +
+          (plan.oopTracked ? ' · Out-of-pocket max remaining ' + money(numVal('oopRemaining')) : '') +
+          limitLines('insPerVisitMax', 'insMaxRemaining', 'insMaxTotal').map(function(t) { return ' · ' + t; }).join('') +
+          ' · Allowed: adjustment ' + money(numVal('feeAdjAllowed')) + ', re-exam ' + money(numVal('feeReExamAllowed')) + ', x-ray/area ' + money(numVal('feeXrayAllowedPerArea')) +
+          (renewText ? ' · ' + renewText : '') +
+          (renewChangeLines(true).length ? ' · New policy year — ' + renewChangeLines(true).join(' · ').replace(/&amp;/g, '&') : '') +
+          (plan.hasSecondary ? ' · ' + secHeading + ': ' + secPrintLines(true).join(' · ').replace(/&amp;/g, '&') : ''));
+    var tg0 = $('examXrayTogether').checked, bl = [];
+    if (plan.hasInsurance) {
+      bl.push(insurancePlanName ? escapeHtml(insurancePlanName) : 'On file');
+      if (numVal('copayGeneral')) bl.push('Copay ' + money(numVal('copayGeneral')));
+      if (numVal('coinsurancePct')) bl.push('Coinsurance ' + numVal('coinsurancePct') + '%');
+      if ($('copayExam').value.trim() !== '') bl.push(examLbl(tg0) + ' copay ' + money(numVal('copayExam')));
+      if ($('coinsExam').value.trim() !== '') bl.push(examLbl(tg0) + ' coinsurance ' + numVal('coinsExam') + '%');
+      if (!tg0 && $('copayXray').value.trim() !== '') bl.push('X-ray copay ' + money(numVal('copayXray')));
+      if (!tg0 && $('coinsXray').value.trim() !== '') bl.push('X-ray coinsurance ' + numVal('coinsXray') + '%');
+      if (plan.hasSecondary) bl.push(secHeading + ($('secName').value.trim() ? ' ' + escapeHtml($('secName').value.trim()) : ''));
+    } else bl.push('No insurance billed (self-pay)');
+    return { col: colHtml, brief: bl.join(' · '), sheet: sheetTxt, name: insurancePlanName, savings: savingsOptFor(prt.set.savingsKey, $('customResp').value) };
+    }
+    function examLbl(tog) { return tog ? 'Exam + x-ray' : 'Exam'; }
+    function savText(o) { return o.key === 'none' ? 'None / full fee' : o.label + ' — ' + (100 - o.responsibility) + '% off self-pay charges'; }
+    var insTexts = plan.parts.map(insTextFor);
+    var savProgTxt = (insTexts.length > 1 && savText(insTexts[0].savings) !== savText(insTexts[1].savings))
+      ? 'Before ' + fmtShortDate(plan.insChange.date) + ': ' + savText(insTexts[0].savings) + '<br>From ' + fmtShortDate(plan.insChange.date) + ': ' + savText(insTexts[1].savings)
+      : savText(insTexts[insTexts.length - 1].savings);
+    var chgLbl = plan.insChange ? fmtShortDate(plan.insChange.date) : '';
+    html += '<div class="col"><h4>Insurance</h4>' + (plan.insChange
+      ? '<div><b>Before ' + chgLbl + ':</b> ' + insTexts[0].brief + '</div><div style="margin-top:3px;"><b>From ' + chgLbl + ':</b></div>' + insTexts[1].col
+      : insTexts[0].col) + '</div>';
+    html += '<div class="col"><h4>Savings Program</h4><div>' + savProgTxt + '</div>' +
       (dennerollOn ? '<h4 style="margin-top:6px;">Denneroll</h4><div>Spinal orthotic pillow: $64.35 with tax — not included in the monthly totals</div>' : '') + '</div>';
     html += '</div>';
 
@@ -3342,6 +3538,9 @@
 
     if (revW) {
       html += '<div class="pv-footnote" style="font-style:normal;"><b>Revised plan:</b> weeks 1&ndash;' + revW + ' show the visits actually used; the rest is planned at the new frequency.</div>';
+    }
+    if (plan.insChange) {
+      html += '<div class="pv-footnote" style="font-style:normal;"><b>Insurance change:</b> visits before ' + chgLbl + ' are figured with the original insurance; visits from ' + chgLbl + ' on are figured with the new coverage.</div>';
     }
     if (examVisitText) {
       html += '<div class="pv-footnote" style="font-style:normal;"><b>Exams planned on visits (' + examFromLbl + '):</b> ' + escapeHtml(examVisitText) + '</div>';
@@ -3638,7 +3837,6 @@
       var sheetRows = '';
       var T = { actual: 0, boltFee: 0, total: 0, ins: 0, sec: 0, sav: 0, cpC: 0, cpB: 0, spC: 0, spB: 0, owe: 0 };
       var zero = function(n) { return n ? money(n) : '—'; };
-      var dPct = (plan.discountPct || 0) / 100;
       var sheetLineCount = 0;
       // One printed row per service line within a month (adjustments, exams, x-rays...),
       // chiropractic lines on the left and bolt-on lines beside them. Each month is boxed
@@ -3647,7 +3845,7 @@
         var kinds = Array.isArray(kind) ? kind : [kind];
         var sum = function(map) { return kinds.reduce(function(t, k) { return t + (((m[map] || {})[k]) || 0); }, 0); };
         var fee = sum('kindCash'), ins = sum('kindIns'), cop = sum('kindCopay'), self = sum('kindSelf'), sec = sum('kindSec');
-        return { label: label, fee: fee, ins: ins, sec: sec, cop: cop, self: self * (1 - dPct), sav: self * dPct };
+        return { label: label, fee: fee, ins: ins, sec: sec, cop: cop, self: self - sum('kindSelfSav'), sav: sum('kindSelfSav') };
       }
       idxList.forEach(function(mi) {
         var c = coreBy[mi], b = boltBy[mi];
@@ -3704,20 +3902,10 @@
       });
       var sheetNotes = [];
       if (plan.hasInsurance) {
-        sheetNotes.push('Insurance' + (insurancePlanName ? ': ' + insurancePlanName : '') + (visitCap !== null ? ' — ' + visitsText(visitCap, visitTotal) : '') +
-          ' · Deductible remaining at start ' + money(numVal('deductibleRemaining')) + (newYearDedText() ? ' · ' + newYearDedText() : '') + ' · Copay ' + money(numVal('copayGeneral')) + ' · Coinsurance ' + ($('coinsurancePct').value || 0) + '%' +
-          ($('copayExam').value.trim() !== '' ? ' · Exam copay ' + money(parseFloat($('copayExam').value) || 0) : '') +
-          ($('copayXray').value.trim() !== '' ? ' · X-ray copay ' + money(parseFloat($('copayXray').value) || 0) : '') +
-          ($('coinsXray').value.trim() !== '' ? ' · X-ray coinsurance ' + (parseFloat($('coinsXray').value) || 0) + '%' : '') +
-          (plan.oopTracked ? ' · Out-of-pocket max remaining ' + money(numVal('oopRemaining')) : '') +
-          limitLines('insPerVisitMax', 'insMaxRemaining', 'insMaxTotal').map(function(t) { return ' · ' + t; }).join('') +
-          ' · Allowed: adjustment ' + money(numVal('feeAdjAllowed')) + ', re-exam ' + money(numVal('feeReExamAllowed')) + ', x-ray/area ' + money(numVal('feeXrayAllowedPerArea')) +
-          (renewText ? ' · ' + renewText : '') +
-          (renewChangeLines(true).length ? ' · New policy year — ' + renewChangeLines(true).join(' · ').replace(/&amp;/g, '&') : '') +
-          (plan.hasSecondary ? ' · ' + secHeading + ': ' + secPrintLines(true).join(' · ').replace(/&amp;/g, '&') : ''));
+        insTexts.forEach(function(t, i) { sheetNotes.push((plan.insChange ? (i ? 'From ' : 'Before ') + chgLbl + ' — ' : '') + t.sheet); });
         sheetNotes.push('Ins Contrib = fees insurance picks up. Co-pay columns = what the patient still owes on insurance-billed visits (deductible, copay, coinsurance).');
       }
-      sheetNotes.push('Savings program: ' + (savingsOpt.key === 'none' ? 'None / full fee' : savingsOpt.label + ' — ' + (100 - savingsOpt.responsibility) + '% off self-pay charges') + '. Self-pay columns are shown after that savings.');
+      sheetNotes.push('Savings program: ' + savProgTxt.replace('<br>', '; ') + '. Self-pay columns are shown after that savings.');
       if (plan.hasFreeEvent) sheetNotes.push('The post-baby evaluation and x-ray are at Dr. Burke\'s expense and not billed to insurance.');
       var sz = sheetLineCount > 40 ? 5 : (sheetLineCount > 28 ? 5.5 : 6);
       html += '<div class="pv-page pv-sheet" style="font-size:' + sz + 'px;">';
@@ -3763,11 +3951,11 @@
 
   ['patientName', 'startDate', 'practiceName', 'practicePhone', 'insurancePlanName',
    'feeAdjAllowed', 'feeReExamAllowed', 'feeXrayAllowedPerArea',
-   'hasInsurance', 'deductibleRemaining', 'mainDeductibleTotal', 'coinsurancePct', 'copayGeneral', 'copayExam', 'copayXray', 'coinsXray', 'deductibleAppliesToCopay', 'mainVisitCap', 'mainVisitTotal', 'billFullIfZeroCore', 'oopRemaining', 'incFindings', 'incSheet',
-   'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayExam', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll',
+   'insChangeDate', 'examXrayTogether', 'rnTogether', 'hasInsurance', 'deductibleRemaining', 'mainDeductibleTotal', 'coinsurancePct', 'copayGeneral', 'copayExam', 'coinsExam', 'copayXray', 'coinsXray', 'deductibleAppliesToCopay', 'mainVisitCap', 'mainVisitTotal', 'billFullIfZeroCore', 'oopRemaining', 'incFindings', 'incSheet',
+   'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayExam', 'rnCoinsExam', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll',
    'insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax']
     .forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
-  var SEC_IDS = ['secType', 'secName', 'secMode', 'secPct', 'secDed', 'secCap', 'secCapTotal', 'secCoins', 'secCopay', 'secCopayExam', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'secCoversDed', 'secBillsUncovered', 'secBillsAfterCap',
+  var SEC_IDS = ['secTogether', 'snTogether', 'secType', 'secName', 'secMode', 'secPct', 'secDed', 'secCap', 'secCapTotal', 'secCoins', 'secCopay', 'secCopayExam', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'secCoversDed', 'secBillsUncovered', 'secBillsAfterCap',
     'secRenewMonth', 'secRenewDay', 'secRenewReset', 'secRenewSame', 'snName', 'snMode', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayExam', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray', 'snCoversDed',
     'secPerVisitMax', 'secMaxRemaining', 'secMaxTotal', 'snPerVisitMax', 'snMax'];
   SEC_IDS.forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
@@ -3815,6 +4003,8 @@
     state.phases = [tier(3, 4)];
     state.xrayPlan = freshXrayPlan();
     state.skipWeeks = [];
+    state.insChg = { on: false, view: 'new', other: null, savedFind: null }; $('insChangeDate').value = '';
+    $('examXrayTogether').checked = false; $('rnTogether').value = ''; $('secTogether').checked = false; $('snTogether').value = '';
     state.savingsKey = 'none'; $('customResp').value = '';
     state.boltOns = freshBoltOns();
     state.txPhase = freshTxPhase();
@@ -3825,13 +4015,13 @@
     $('patientName').value = ''; $('startDate').value = '';
     $('insurancePlanName').value = '';
     $('hasInsurance').checked = false; $('deductibleRemaining').value = 0; $('mainDeductibleTotal').value = '';
-    $('coinsurancePct').value = 0; $('copayGeneral').value = 0; $('copayExam').value = ''; $('copayXray').value = ''; $('coinsXray').value = '';
+    $('coinsurancePct').value = 0; $('copayGeneral').value = 0; $('copayExam').value = ''; $('coinsExam').value = ''; $('copayXray').value = ''; $('coinsXray').value = '';
     $('deductibleAppliesToCopay').checked = false; $('mainVisitCap').value = ''; $('mainVisitTotal').value = ''; $('secCapTotal').value = '';
     $('billFullIfZeroCore').checked = false; $('oopRemaining').value = '';
     ['insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax', 'secPerVisitMax', 'secMaxRemaining', 'secMaxTotal', 'snPerVisitMax', 'snMax'].forEach(function(id) { $(id).value = ''; });
     $('renewMonth').value = ''; $('renewDay').value = 1; $('renewReset').checked = true; $('renewSame').checked = true;
     $('rnBillFull').value = '';
-    ['rnPlanName', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayExam', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray'].forEach(function(id) { $(id).value = ''; });
+    ['rnPlanName', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayExam', 'rnCoinsExam', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray'].forEach(function(id) { $(id).value = ''; });
     $('incDenneroll').checked = false; syncRenewUI();
     $('secType').value = ''; $('secBillsUncovered').checked = false; $('secBillsAfterCap').checked = false; $('secMode').value = 'balance'; $('secPct').value = 100; $('secDed').value = 0; $('secCoversDed').checked = true;
     ['secName', 'secCap', 'secCoins', 'secCopay', 'secCopayExam', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'snName', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayExam', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray'].forEach(function(id) { $(id).value = ''; });
@@ -3847,13 +4037,22 @@
     if (!$('patientName').value.trim()) w.push('No patient name.');
     if (!$('startDate').value) w.push('No plan start date (the schedule will print without dates).');
     if (state.presetLength === PREGNANCY_KEY && !state.dueDate) w.push('Pregnancy plan has no due date.');
+    if (state.insChg.on && !insChangeDateObj()) w.push('The insurance change is on but its date is missing or not after the plan start date, so the new insurance is not applied.');
+    if (lastPlan.insChange && (!lastPlan.insChange.after || !lastPlan.insChange.before)) w.push('The insurance change date does not split the plan: every visit falls on one side of it.');
+    lastPlan.parts.forEach(function(prt, pi) { insWarnings(prt.set, lastPlan.parts.length > 1 ? (pi ? 'New insurance: ' : 'Original insurance: ') : '').forEach(function(t) { w.push(t); }); });
+    return w;
+  }
+  function insWarnings(set, pre) {
+    var w = [], $ = lookupIn(set);
+    function num(id) { var v = parseFloat($(id).value); return isNaN(v) ? 0 : v; }
+    if ($('hasInsurance').checked && $('examXrayTogether').checked && !$('copayExam').value.trim() && !$('coinsExam').value.trim()) w.push('Exam and x-ray are marked as covered together but no copay or coinsurance is entered for them.');
     if ($('hasInsurance').checked && !num('feeAdjAllowed') && !num('feeReExamAllowed') && !num('feeXrayAllowedPerArea')) w.push('Insurance is on but every allowed amount is $0.');
     if ($('renewMonth').value && !$('startDate').value) w.push('A policy renewal is set but there is no start date, so it cannot be placed.');
     if ($('hasInsurance').checked && $('renewMonth').value && !$('mainDeductibleTotal').value.trim() && ($('renewSame').checked || !$('rnDeductible').value.trim()) && num('deductibleRemaining') > 0)
       w.push('The policy renews but no full yearly deductible is entered, so the new year uses the deductible remaining amount.');
     if ($('secRenewMonth').value && !$('startDate').value) w.push('A secondary renewal is set but there is no start date.');
     if ($('hasInsurance').checked && $('secType').value && !num('secFeeAdj') && !$('secFeeAdj').value && !num('feeAdjAllowed')) w.push('Secondary is on but the primary adjustment allowed amount is $0.');
-    return w;
+    return w.map(function(t) { return pre + t; });
   }
   function doPrint() {
     var w = printWarnings();
@@ -4210,13 +4409,90 @@
   }
   function disableRevise() {
     var r = state.revise;
+    var findWas = r.saved ? r.saved.incFindings : null;
     if (r.saved) {
       state.phases = r.saved.phases; state.presetLength = r.saved.presetLength; state.presetVariant = r.saved.presetVariant;
       state.xrayPlan = r.saved.xrayPlan; $('incFindings').checked = r.saved.incFindings;
     }
     r.on = false; r.rows = []; r.orig = []; r.saved = null;
+    if (state.insChg.on) { if (findWas) state.insChg.savedFind = true; $('incFindings').checked = false; }
     r.pastExams = []; r.pastEdited = false; r.fwdMode = 'auto'; r.fwdExams = []; r.fwdCount = 'start'; syncReviseExamInputs();
     renderReviseUI(); renderPresetTree(); renderPhases(); renderXrayPlan(); recalc();
+  }
+  // ---- insurance change partway through care ----
+  function blankInsSet() {
+    var set = readInsSet();   // additional services and savings start as copies; the insurance boxes start empty
+    insEls().forEach(function(e) {
+      if (!e.id || e.id === 'customResp') return;
+      var dv = e.defaultValue;
+      if (e.tagName === 'SELECT') { var o = Array.prototype.filter.call(e.options, function(x) { return x.defaultSelected; })[0] || e.options[0]; dv = o ? o.value : ''; }
+      set.v[e.id] = { value: dv, checked: !!e.defaultChecked };
+    });
+    set.v.hasInsurance.checked = true;
+    return set;
+  }
+  function showInsSet(set) {
+    insEls().forEach(function(e) { var x = set.v[e.id]; if (!x) return; if (e.type === 'checkbox') e.checked = x.checked; else e.value = x.value; });
+    applySvcSet(set); state.savingsKey = set.savingsKey;
+    syncSecUI(); syncRenewUI(); renderTxPhase(); renderBoltOns(); renderSavings();
+  }
+  function viewInsSet(which) {
+    var c = state.insChg;
+    if (!c.on || c.view === which) return;
+    var cur = readInsSet(), next = c.other;
+    c.other = cur; c.view = which;
+    showInsSet(next); recalc();
+  }
+  function enableInsChange() {
+    if (!saneDate($('startDate').value)) { alert('Enter the plan start date first (the original start date).'); $('insChangeOn').checked = false; return; }
+    var c = state.insChg, fresh = blankInsSet();
+    c.other = readInsSet(); c.view = 'new'; c.on = true;
+    c.savedFind = $('incFindings').checked; $('incFindings').checked = false;
+    $('insChangeDate').value = (state.revise.on && $('reviseDate').value) || toISODate(new Date());
+    showInsSet(fresh); recalc();
+  }
+  function disableInsChange() {
+    if (!window.confirm('Remove the new insurance and go back to the original insurance for the whole plan?')) { $('insChangeOn').checked = true; return; }
+    var c = state.insChg, orig = insSetFor('orig');
+    c.on = false; c.other = null; $('insChangeDate').value = '';
+    if (state.revise.on) { if (state.revise.saved && c.savedFind) state.revise.saved.incFindings = true; }
+    else $('incFindings').checked = !!c.savedFind;
+    showInsSet(orig); recalc();
+  }
+  $('insChangeOn').addEventListener('change', function() { if (this.checked) enableInsChange(); else disableInsChange(); });
+  // the Original / New switch sits on every card that belongs to the insurance set
+  var insSwitches = [[$('cardInsurance'), 'Insurance'], [$('savingsGrid').closest('.card'), 'Savings'], [$('tabTx').closest('.card'), 'Billing for these services']].map(function(p) {
+    var box = document.createElement('div'); box.className = 'ins-switch'; box.style.display = 'none';
+    p[0].insertBefore(box, p[0].querySelector('h2').nextSibling);
+    box.addEventListener('click', function(e) { var w = e.target.getAttribute && e.target.getAttribute('data-insview'); if (w) viewInsSet(w); });
+    return { box: box, what: p[1] };
+  });
+  function renderInsChange() {
+    var c = state.insChg, dv = $('insChangeDate').value, d = saneDate(dv) ? fmtShortDate(new Date(dv + 'T00:00:00')) : 'the change date';
+    $('insChangeOn').checked = c.on; $('insChangeBody').style.display = c.on ? '' : 'none';
+    insSwitches.forEach(function(s) {
+      s.box.style.display = c.on ? '' : 'none';
+      s.box.innerHTML = '<b>' + s.what + ':</b><button type="button" data-insview="orig" class="' + (c.view === 'orig' ? 'active' : '') + '">Original (before ' + d + ')</button>' +
+        '<button type="button" data-insview="new" class="' + (c.view === 'new' ? 'active' : '') + '">New (from ' + d + ')</button>';
+    });
+    if (!c.on) return;
+    var ic = lastPlan && lastPlan.insChange, t;
+    if (!insChangeDateObj()) t = '<b style="color:#b00;">Pick a date after the plan start date. Until then the original insurance is used for the whole plan.</b>';
+    else if (!ic || !ic.after || !ic.before) t = '<b style="color:#b00;">Every visit falls on one side of this date, so the change does not split the plan. Check the date.</b>';
+    else t = ic.before + ' visits before ' + d + ' use the original insurance. ' + ic.after + ' visits from ' + d + ' on use the new one.';
+    $('insChangeNote').innerHTML = t + '<div style="margin-top:4px;">Enter the new policy in the Insurance card, with what is left on it as of that date. If there is nothing to bill, uncheck "Patient has insurance to bill" there and pick a savings program. Additional services start with the original amounts, so update those too. TX chair is billed under the insurance in effect when its month starts.' + (state.revise.on ? '' : ' The visit schedule stays the same unless you also check the frequency box.') + '</div>';
+  }
+  // Exam + x-ray covered together: relabel the exam boxes and hide the x-ray ones.
+  function syncTogetherUI() {
+    function set(tog, exIds, xrIds) {
+      exIds.forEach(function(id) { var l = $(id).parentNode.querySelector('label'); if (!l.getAttribute('data-l')) l.setAttribute('data-l', l.textContent); var o = l.getAttribute('data-l'); l.textContent = tog ? o.replace(/exam (?=co)/i, function(m) { return m.charAt(0) + 'xam + x-ray '; }) : o; });
+      xrIds.forEach(function(id) { $(id).parentNode.style.display = tog ? 'none' : ''; });
+    }
+    var a = $('examXrayTogether').checked, b = $('rnTogether').value, c = $('secTogether').checked, d = $('snTogether').value;
+    set(a, ['copayExam', 'coinsExam'], ['copayXray', 'coinsXray']);
+    set(b === '' ? a : b === 'yes', ['rnCopayExam', 'rnCoinsExam'], ['rnCopayXray', 'rnCoinsXray']);
+    set(c, ['secCopayExam'], ['secCopayXray']);
+    set(d === '' ? c : d === 'yes', ['snCopayExam'], ['snCopayXray']);
   }
   $('includeFinal').addEventListener('change', function() { state.includeFinal = this.checked; recalc(); });
   $('reviseOn').addEventListener('change', function() { if (this.checked) enableRevise(); else disableRevise(); });
@@ -4265,6 +4541,7 @@
   var lastPresetSig = null;
   function uiRefresh() {
     var p = lastPlan; if (!p) return;
+    renderInsChange(); syncTogetherUI();
     var name = $('patientName').value.trim();
     $('sbName').textContent = name ? name : 'New plan';
     $('sbTotal').textContent = money(p.combinedGrandTotal || 0);
