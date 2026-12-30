@@ -343,7 +343,7 @@
       </div>
       <div class="row">
         <div><label>Coinsurance (%) — patient's share</label><input type="number" id="coinsurancePct" value="0" min="0" max="100" step="0.1"></div>
-        <div><label>Copay ($) — adjustments &amp; re-exams</label><input type="number" id="copayGeneral" value="0" min="0" step="0.01"></div>
+        <div><label>Copay ($) — per visit (adjustment &amp; re-exam)</label><input type="number" id="copayGeneral" value="0" min="0" step="0.01"></div>
       </div>
       <div class="row">
         <div><label>Allowed: adjustment ($)</label><input type="number" id="feeAdjAllowed" value="0" min="0" step="0.01"></div>
@@ -365,18 +365,19 @@
         <div><label>Per-visit $ limit — most insurance pays per visit (optional)</label><input type="text" id="insPerVisitMax" placeholder="Blank = no per-visit limit"></div>
         <div></div>
       </div>
-      <details class="more" id="insMore"><summary>More options — x-ray copay / coinsurance, out-of-pocket max, $0 allowed rule</summary>
+      <details class="more" id="insMore"><summary>More options — separate exam copay, x-ray copay / coinsurance, out-of-pocket max, $0 allowed rule</summary>
         <div class="row">
+          <div><label>Exam copay ($) — optional, charged on top of the visit copay</label><input type="text" id="copayExam" placeholder="Blank = shares the visit copay"></div>
           <div><label>X-ray copay ($) — optional</label><input type="text" id="copayXray" placeholder="Same as above"></div>
-          <div><label>X-ray coinsurance (%) — optional</label><input type="text" id="coinsXray" placeholder="Blank = follows copay/coinsurance"></div>
         </div>
         <div class="row">
+          <div><label>X-ray coinsurance (%) — optional</label><input type="text" id="coinsXray" placeholder="Blank = follows copay/coinsurance"></div>
           <div><label>Out-of-pocket max remaining ($) — optional</label><input type="text" id="oopRemaining" placeholder="Blank = not tracked"></div>
         </div>
         <div class="checkbox-row"><input type="checkbox" id="deductibleAppliesToCopay"><label for="deductibleAppliesToCopay">Deductible also applies before the copay (always applies before coinsurance)</label></div>
         <div class="checkbox-row"><input type="checkbox" id="billFullIfZeroCore"><label for="billFullIfZeroCore">Bill full cash fee to patient when allowed amount is $0 (treat as not covered — unchecked means $0 allowed = patient owes $0)</label></div>
       </details>
-      <div class="hint">Coinsurance % is what the PATIENT pays (insurance covers the rest). <strong>A copay is never charged above the insurance-allowed amount for a line — if the copay is higher, the patient owes just the allowed amount.</strong> If x-ray coinsurance is filled in, x-rays use that % instead of any copay. The deductible is one running balance shared across adjustments, re-exams, x-rays, TX Phase, and any insurance-billed additional services — each month, the core plan claims it first, then that month's additional services. Once the visit cap is hit, adjustments, re-exams and x-rays all switch to self-pay together. Out-of-pocket max remaining tracks everything the patient pays against that amount; once it's used up, every insurance-billed line becomes $0. <strong>$ limits</strong> cap what insurance itself pays (allowed amount minus the patient's share): the per-visit limit caps each visit, the policy max caps the policy year. Each additional service has its own "counts toward" boxes for the per-visit limit and the policy max (TX chair: policy max only). Whatever insurance would have paid above a limit moves to the patient (never more than the allowed amount or the office fee), and doesn't count toward the out-of-pocket max. Once the policy max is used up, later visits switch to self-pay, the same as when the visit limit runs out. Cash fees are fixed office rates: adjustment $60, re-exam $50, x-ray $30 per area.</div>
+      <div class="hint">Coinsurance % is what the PATIENT pays (insurance covers the rest). <strong>A copay is never charged above the insurance-allowed amount for a line — if the copay is higher, the patient owes just the allowed amount.</strong> Leave the exam copay blank and a re-exam shares one copay with that day's adjustment; fill it in and the patient owes the visit copay plus the exam copay on exam days. If x-ray coinsurance is filled in, x-rays use that % instead of any copay. The deductible is one running balance shared across adjustments, re-exams, x-rays, TX Phase, and any insurance-billed additional services — each month, the core plan claims it first, then that month's additional services. Once the visit cap is hit, adjustments, re-exams and x-rays all switch to self-pay together. Out-of-pocket max remaining tracks everything the patient pays against that amount; once it's used up, every insurance-billed line becomes $0. <strong>$ limits</strong> cap what insurance itself pays (allowed amount minus the patient's share): the per-visit limit caps each visit, the policy max caps the policy year. Each additional service has its own "counts toward" boxes for the per-visit limit and the policy max (TX chair: policy max only). Whatever insurance would have paid above a limit moves to the patient (never more than the allowed amount or the office fee), and doesn't count toward the out-of-pocket max. Once the policy max is used up, later visits switch to self-pay, the same as when the visit limit runs out. Cash fees are fixed office rates: adjustment $60, re-exam $50, x-ray $30 per area.</div>
       </div>
       <div class="tabpanel" id="tabRenew" style="display:none;">
       <div class="insurance-sub" style="border-top:none;margin-top:0;padding-top:0;">
@@ -405,10 +406,14 @@
             </div>
             <div class="row">
               <div><label>Copay ($)</label><input type="text" id="rnCopay"></div>
-              <div><label>X-ray copay ($)</label><input type="text" id="rnCopayXray"></div>
+              <div><label>Exam copay ($)</label><input type="text" id="rnCopayExam"></div>
             </div>
             <div class="row">
+              <div><label>X-ray copay ($)</label><input type="text" id="rnCopayXray"></div>
               <div><label>X-ray coinsurance (%)</label><input type="text" id="rnCoinsXray"></div>
+            </div>
+            <div class="row">
+              <div></div>
               <div><label>Visits in the new year (blank = the total per year above)</label><input type="text" id="rnVisitCap"></div>
             </div>
             <div class="row">
@@ -487,7 +492,11 @@
             <div><label>Allowed: x-ray per area ($)</label><input type="text" id="secFeeXray" placeholder="Blank = same as primary"></div>
             <div><label>Separate x-ray copay ($) — only if this plan charges one</label><input type="text" id="secCopayXray" placeholder="Blank = x-rays share the visit copay"></div>
           </div>
-          <div class="hint" style="margin-top:0;">The copay above is charged once per visit. When an exam and x-rays (or an adjustment) on the same visit are billed to this plan, the patient owes one copay for the visit, not one per service. Fill in the separate x-ray copay only for the rare plan that charges its own copay on x-rays.</div>
+          <div class="row">
+            <div><label>Separate exam copay ($) — only if this plan charges one</label><input type="text" id="secCopayExam" placeholder="Blank = exams share the visit copay"></div>
+            <div></div>
+          </div>
+          <div class="hint" style="margin-top:0;">The copay above is charged once per visit. When an exam and x-rays (or an adjustment) on the same visit are billed to this plan, the patient owes one copay for the visit, not one per service. Fill in a separate exam or x-ray copay only if the plan charges its own copay for that service on top of the visit copay.</div>
         </div>
         <div class="checkbox-row"><input type="checkbox" id="secBillsUncovered"><label for="secBillsUncovered">Also bill this plan for services the primary doesn't cover (e.g. Medicare doesn't cover exams, x-rays or additional services) — it acts as the PRIMARY on those lines, using its own deductible, copay/coinsurance and allowed amounts (fill those in below). Additional services and TX use their own settings and amounts.</label></div>
         <div class="checkbox-row"><input type="checkbox" id="secBillsAfterCap"><label for="secBillsAfterCap">Also bill this plan for visits after the primary's visit limit or policy $ max is used up — adjustments, exams and x-rays then go to it as the PRIMARY, using its own allowed amounts, deductible, copay/coinsurance and visit limit (leave unchecked for Medicare supplements)</label></div>
@@ -537,7 +546,7 @@
               </div>
               <div class="row">
                 <div><label>Separate x-ray copay ($) — blank = no change</label><input type="text" id="snCopayXray"></div>
-                <div></div>
+                <div><label>Separate exam copay ($) — blank = no change</label><input type="text" id="snCopayExam"></div>
               </div>
               <div class="row">
                 <div><label>Allowed: adjustment ($)</label><input type="text" id="snFeeAdj"></div>
@@ -1987,6 +1996,10 @@
     var copayGeneral = Math.max(0, parseFloat($('copayGeneral').value) || 0);
     var copayXrayRaw = $('copayXray').value;
     var copayXray = copayXrayRaw !== '' ? Math.max(0, parseFloat(copayXrayRaw) || 0) : null;
+    // Optional: separate exam copay. Blank = the exam shares the one visit copay with the
+    // adjustment. Filled in = the exam is its own line with its own copay.
+    var copayExamRaw = $('copayExam').value.trim();
+    var copayExam = copayExamRaw !== '' ? Math.max(0, parseFloat(copayExamRaw) || 0) : null;
     // Optional: some plans charge a visit copay but coinsurance on x-rays. When this is
     // filled in, x-rays bill at this coinsurance % (ignoring any copay) while
     // adjustments/re-exams keep using the visit copay/coinsurance above.
@@ -2054,7 +2067,7 @@
     function limitVal(id) { var s = $(id).value.trim(); if (s === '' || /^none$/i.test(s)) return null; return Math.max(0, parseFloat(s.replace(/[$,]/g, '')) || 0); }
     // Renewal-tab version: blank = keep the given base; "none" = no limit.
     function limitPick(id, base) { var s = $(id).value.trim(); if (s === '') return base; return limitVal(id); }
-    var basePolicy = { coins: coinsurancePct, copay: copayGeneral, copayX: copayXray, coinsX: coinsXray, cap: mainVisitCap,
+    var basePolicy = { coins: coinsurancePct, copay: copayGeneral, copayE: copayExam, copayX: copayXray, coinsX: coinsXray, cap: mainVisitCap,
       adj: feeAdjAllowed, re: feeReExamAllowed, xr: feeXrayAllowedPerArea, ded: deductibleStart, oop: oopTracked ? runningOOP : null,
       billFull: billFullIfZeroCore, pv: limitVal('insPerVisitMax'), max: limitVal('insMaxRemaining') };
     // After a renewal the visit allowance is the plan's FULL yearly total (when entered), not the
@@ -2072,6 +2085,7 @@
       var oopNew = numOrNull('rnOop');
       return {
         coins: Math.min(100, pick('rnCoins', basePolicy.coins)), copay: pick('rnCopay', basePolicy.copay),
+        copayE: numOrNull('rnCopayExam') !== null ? numOrNull('rnCopayExam') : basePolicy.copayE,
         copayX: numOrNull('rnCopayXray') !== null ? numOrNull('rnCopayXray') : basePolicy.copayX,
         coinsX: numOrNull('rnCoinsXray') !== null ? Math.min(100, numOrNull('rnCoinsXray')) : basePolicy.coinsX,
         cap: $('rnVisitCap').value.trim() === '' ? laterBase.cap : capRaw,
@@ -2119,7 +2133,7 @@
     var secBase = {
       mode: $('secMode').value, pct: Math.max(0, Math.min(100, parseFloat($('secPct').value) || 0)),
       ded: Math.max(0, parseFloat($('secDed').value) || 0), cap: parseCap($('secCap').value),
-      coins: secNum('secCoins') || 0, copay: secNum('secCopay') || 0, copayX: secNum('secCopayXray'),
+      coins: secNum('secCoins') || 0, copay: secNum('secCopay') || 0, copayX: secNum('secCopayXray'), copayE: secNum('secCopayExam'),
       adj: secNum('secFeeAdj'), re: secNum('secFeeReExam'), xr: secNum('secFeeXray'),
       coversDed: $('secCoversDed').checked,
       pv: limitVal('secPerVisitMax'), max: limitVal('secMaxRemaining')
@@ -2136,7 +2150,7 @@
         pct: Math.min(100, pickN('snPct', secBase.pct)),
         ded: pickN('snDed', secBase.ded),
         cap: $('snCap').value.trim() === '' ? secLater.cap : parseCap($('snCap').value),
-        coins: pickN('snCoins', secBase.coins), copay: pickN('snCopay', secBase.copay), copayX: pickN('snCopayXray', secBase.copayX),
+        coins: pickN('snCoins', secBase.coins), copay: pickN('snCopay', secBase.copay), copayX: pickN('snCopayXray', secBase.copayX), copayE: pickN('snCopayExam', secBase.copayE),
         adj: pickN('snFeeAdj', secBase.adj), re: pickN('snFeeReExam', secBase.re), xr: pickN('snFeeXray', secBase.xr),
         coversDed: $('snCoversDed').value === 'yes' ? true : ($('snCoversDed').value === 'no' ? false : secBase.coversDed),
         pv: limitPick('snPerVisitMax', secBase.pv), max: limitPick('snMax', secLater.max)
@@ -2213,9 +2227,14 @@
       return secCoreAsPrimary(a, kind, cashFull);
     }
     // Exam / x-ray / adjustment lines billed to the secondary as primary. X-rays share the
-    // visit copay unless the plan has its own separate x-ray copay.
+    // visit copay unless the plan has its own separate x-ray copay. Same for exams.
+    function secSeparateCopay(kind) {
+      var c = kind === 'xray' ? secPol.copayX : ((kind === 'reexam' || kind === 'anniv') ? secPol.copayE : null);
+      return c === undefined ? null : c;
+    }
     function secCoreAsPrimary(a, kind, cashFull) {
-      if (kind === 'xray' && secPol.copayX !== null && secPol.copayX !== undefined) return secAsPrimary(a, secPol.copayX, secPol.coins, false, cashFull, false);
+      var sepCopay = secSeparateCopay(kind);
+      if (sepCopay !== null) return secAsPrimary(a, sepCopay, secPol.coins, false, cashFull, false);
       return secAsPrimary(a, secPol.copay, secPol.coins, false, cashFull, true);
     }
     // When the primary (e.g. Medicare) doesn't cover a line, the secondary can act as the
@@ -2262,9 +2281,9 @@
       else {
         var a = secAllowedFor(kind, cashFull);
         if (a === null || a <= 0) return 0;
-        var sepX = kind === 'xray' && secPol.copayX !== null && secPol.copayX !== undefined;
-        var lineCopay = sepX ? secPol.copayX : (secPol.copay > 0 ? Math.max(0, secPol.copay - secVisitCopayUsed) : 0);
-        var hasCopay = sepX ? secPol.copayX > 0 : secPol.copay > 0;
+        var sepAmt = secSeparateCopay(kind), sepX = sepAmt !== null;
+        var lineCopay = sepX ? sepAmt : (secPol.copay > 0 ? Math.max(0, secPol.copay - secVisitCopayUsed) : 0);
+        var hasCopay = sepX ? sepAmt > 0 : secPol.copay > 0;
         var patientShare = hasCopay ? Math.min(lineCopay, a) : a * (secPol.coins / 100);
         var primaryAllowed = kind.indexOf('adj:') === 0 ? feeAdjAllowed : ((kind === 'reexam' || kind === 'anniv') ? feeReExamAllowed : feeXrayAllowedPerArea * (CASH.xrayPerArea ? cashFull / CASH.xrayPerArea : 0));
         var primaryPaid = Math.max(0, primaryAllowed - owed);
@@ -2287,7 +2306,7 @@
       }
       runningDeductible = s.ded; runningOOP = s.oop; runningMax = s.max; perVisitLimit = p.pv;
       if (renewResetVisits) { mainInsuredCount = s.main; boltInsuredCount = s.bolt; txInsuredCount = s.tx; }
-      coinsurancePct = p.coins; copayGeneral = p.copay; copayXray = p.copayX; coinsXray = p.coinsX; mainVisitCap = p.cap;
+      coinsurancePct = p.coins; copayGeneral = p.copay; copayExam = p.copayE; copayXray = p.copayX; coinsXray = p.coinsX; mainVisitCap = p.cap;
       feeAdjAllowed = p.adj; feeReExamAllowed = p.re; feeXrayAllowedPerArea = p.xr; billFullIfZeroCore = p.billFull;
       curPolicyYear = y;
     }
@@ -2531,7 +2550,8 @@
               // patient owes ONE copay (or the combined allowed, if that is lower),
               // not a copay per line. The combined amount is charged once, on the
               // adjustment line (capped at its fee); the re-exam line gets the rest.
-              var combineVisit = copayGeneral > 0 && v.isReExam && feeAdjAllowed > 0 && feeReExamAllowed > 0;
+              // Exception: a separate exam copay was entered, so each line has its own copay.
+              var combineVisit = copayExam === null && copayGeneral > 0 && v.isReExam && feeAdjAllowed > 0 && feeReExamAllowed > 0;
               if (combineVisit && type === 'adjustment') {
                 var combinedOwed = chargeInsuranceLine(feeAdjAllowed + feeReExamAllowed * (v.reEvalUnits || 1), copayGeneral, coinsurancePct);
                 combinedOwed = primaryLimit(feeAdjAllowed + feeReExamAllowed * (v.reEvalUnits || 1), cashFull + CASH.reexam * (v.reEvalUnits || 1), combinedOwed, true);
@@ -2540,7 +2560,8 @@
               } else if (combineVisit && type === 'reexam') {
                 owed = visitExamOwed;
               } else {
-                owed = chargeInsuranceLine(allowed, copayGeneral * units, coinsurancePct);
+                var lineCopayAmt = (type === 'reexam' && copayExam !== null) ? copayExam : copayGeneral;
+                owed = chargeInsuranceLine(allowed, lineCopayAmt * units, coinsurancePct);
                 owed = primaryLimit(allowed, cashFull, owed, true);
               }
               bucket = 'insurance';
@@ -3190,6 +3211,7 @@
       if (v('rnCopay') !== '') cc.push('Copay: ' + money(parseFloat(v('rnCopay')) || 0));
       if (v('rnCoins') !== '') cc.push('Coinsurance: ' + (parseFloat(v('rnCoins')) || 0) + '%');
       if (cc.length) lines.push(cc.join(' · '));
+      if (v('rnCopayExam') !== '') lines.push('Exam copay: ' + money(parseFloat(v('rnCopayExam')) || 0));
       if (v('rnCopayXray') !== '') lines.push('X-ray copay: ' + money(parseFloat(v('rnCopayXray')) || 0));
       if (v('rnCoinsXray') !== '') lines.push('X-ray coinsurance: ' + (parseFloat(v('rnCoinsXray')) || 0) + '%');
       if (v('rnOop') !== '') lines.push('Out-of-pocket max remaining: ' + money(parseFloat(v('rnOop')) || 0));
@@ -3219,6 +3241,7 @@
       if ($('secMode').value === 'cob' || $('secBillsUncovered').checked || $('secBillsAfterCap').checked) {
         var cc = [];
         if (sv('secCopay') !== '') cc.push('Copay: ' + money(parseFloat(sv('secCopay')) || 0) + ' per visit');
+        if (sv('secCopayExam') !== '') cc.push('Exam copay: ' + money(parseFloat(sv('secCopayExam')) || 0));
         if (sv('secCopayXray') !== '') cc.push('X-ray copay: ' + money(parseFloat(sv('secCopayXray')) || 0));
         if (sv('secCoins') !== '') cc.push('Coinsurance: ' + (parseFloat(sv('secCoins')) || 0) + '%');
         if (cc.length) out.push(cc.join(' · '));
@@ -3242,6 +3265,7 @@
           if (sv('snCap') !== '') nw.push((parseInt(sv('snCap'), 10) || 0) + ' visits');
           if (sv('snDed') !== '') nw.push('Deductible: ' + money(parseFloat(sv('snDed')) || 0));
           if (sv('snCopay') !== '') nw.push('Copay: ' + money(parseFloat(sv('snCopay')) || 0) + ' per visit');
+          if (sv('snCopayExam') !== '') nw.push('Exam copay: ' + money(parseFloat(sv('snCopayExam')) || 0));
           if (sv('snCopayXray') !== '') nw.push('X-ray copay: ' + money(parseFloat(sv('snCopayXray')) || 0));
           if (sv('snCoins') !== '') nw.push('Coinsurance: ' + (parseFloat(sv('snCoins')) || 0) + '%');
           if (sv('snCoversDed')) nw.push(sv('snCoversDed') === 'yes' ? 'Pays primary\'s deductible portion' : 'Primary\'s deductible portion stays with patient');
@@ -3264,6 +3288,7 @@
           '<div>Deductible remaining at start: ' + money(numVal('deductibleRemaining')) + '</div>' +
           (newYearDedText() ? '<div>' + newYearDedText() + '</div>' : '') +
           '<div>Copay: ' + money(numVal('copayGeneral')) + ' · Coinsurance: ' + ($('coinsurancePct').value || 0) + '%</div>' +
+          ($('copayExam').value.trim() !== '' ? '<div>Exam copay: ' + money(parseFloat($('copayExam').value) || 0) + '</div>' : '') +
           ($('copayXray').value.trim() !== '' ? '<div>X-ray copay: ' + money(parseFloat($('copayXray').value) || 0) + '</div>' : '') +
           ($('coinsXray').value.trim() !== '' ? '<div>X-ray coinsurance: ' + (parseFloat($('coinsXray').value) || 0) + '%</div>' : '') +
           (plan.oopTracked ? '<div>Out-of-pocket max remaining: ' + money(numVal('oopRemaining')) + '</div>' : '') +
@@ -3681,6 +3706,7 @@
       if (plan.hasInsurance) {
         sheetNotes.push('Insurance' + (insurancePlanName ? ': ' + insurancePlanName : '') + (visitCap !== null ? ' — ' + visitsText(visitCap, visitTotal) : '') +
           ' · Deductible remaining at start ' + money(numVal('deductibleRemaining')) + (newYearDedText() ? ' · ' + newYearDedText() : '') + ' · Copay ' + money(numVal('copayGeneral')) + ' · Coinsurance ' + ($('coinsurancePct').value || 0) + '%' +
+          ($('copayExam').value.trim() !== '' ? ' · Exam copay ' + money(parseFloat($('copayExam').value) || 0) : '') +
           ($('copayXray').value.trim() !== '' ? ' · X-ray copay ' + money(parseFloat($('copayXray').value) || 0) : '') +
           ($('coinsXray').value.trim() !== '' ? ' · X-ray coinsurance ' + (parseFloat($('coinsXray').value) || 0) + '%' : '') +
           (plan.oopTracked ? ' · Out-of-pocket max remaining ' + money(numVal('oopRemaining')) : '') +
@@ -3737,12 +3763,12 @@
 
   ['patientName', 'startDate', 'practiceName', 'practicePhone', 'insurancePlanName',
    'feeAdjAllowed', 'feeReExamAllowed', 'feeXrayAllowedPerArea',
-   'hasInsurance', 'deductibleRemaining', 'mainDeductibleTotal', 'coinsurancePct', 'copayGeneral', 'copayXray', 'coinsXray', 'deductibleAppliesToCopay', 'mainVisitCap', 'mainVisitTotal', 'billFullIfZeroCore', 'oopRemaining', 'incFindings', 'incSheet',
-   'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll',
+   'hasInsurance', 'deductibleRemaining', 'mainDeductibleTotal', 'coinsurancePct', 'copayGeneral', 'copayExam', 'copayXray', 'coinsXray', 'deductibleAppliesToCopay', 'mainVisitCap', 'mainVisitTotal', 'billFullIfZeroCore', 'oopRemaining', 'incFindings', 'incSheet',
+   'customResp', 'renewMonth', 'renewDay', 'renewReset', 'renewSame', 'rnPlanName', 'rnBillFull', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayExam', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray', 'incDenneroll',
    'insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax']
     .forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
-  var SEC_IDS = ['secType', 'secName', 'secMode', 'secPct', 'secDed', 'secCap', 'secCapTotal', 'secCoins', 'secCopay', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'secCoversDed', 'secBillsUncovered', 'secBillsAfterCap',
-    'secRenewMonth', 'secRenewDay', 'secRenewReset', 'secRenewSame', 'snName', 'snMode', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray', 'snCoversDed',
+  var SEC_IDS = ['secType', 'secName', 'secMode', 'secPct', 'secDed', 'secCap', 'secCapTotal', 'secCoins', 'secCopay', 'secCopayExam', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'secCoversDed', 'secBillsUncovered', 'secBillsAfterCap',
+    'secRenewMonth', 'secRenewDay', 'secRenewReset', 'secRenewSame', 'snName', 'snMode', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayExam', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray', 'snCoversDed',
     'secPerVisitMax', 'secMaxRemaining', 'secMaxTotal', 'snPerVisitMax', 'snMax'];
   SEC_IDS.forEach(function(id) { var el = $(id); el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
   function syncSecUI() {
@@ -3799,16 +3825,16 @@
     $('patientName').value = ''; $('startDate').value = '';
     $('insurancePlanName').value = '';
     $('hasInsurance').checked = false; $('deductibleRemaining').value = 0; $('mainDeductibleTotal').value = '';
-    $('coinsurancePct').value = 0; $('copayGeneral').value = 0; $('copayXray').value = ''; $('coinsXray').value = '';
+    $('coinsurancePct').value = 0; $('copayGeneral').value = 0; $('copayExam').value = ''; $('copayXray').value = ''; $('coinsXray').value = '';
     $('deductibleAppliesToCopay').checked = false; $('mainVisitCap').value = ''; $('mainVisitTotal').value = ''; $('secCapTotal').value = '';
     $('billFullIfZeroCore').checked = false; $('oopRemaining').value = '';
     ['insPerVisitMax', 'insMaxRemaining', 'insMaxTotal', 'rnPerVisitMax', 'rnMax', 'secPerVisitMax', 'secMaxRemaining', 'secMaxTotal', 'snPerVisitMax', 'snMax'].forEach(function(id) { $(id).value = ''; });
     $('renewMonth').value = ''; $('renewDay').value = 1; $('renewReset').checked = true; $('renewSame').checked = true;
     $('rnBillFull').value = '';
-    ['rnPlanName', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray'].forEach(function(id) { $(id).value = ''; });
+    ['rnPlanName', 'rnDeductible', 'rnCoins', 'rnCopay', 'rnCopayExam', 'rnCopayXray', 'rnCoinsXray', 'rnVisitCap', 'rnOop', 'rnFeeAdj', 'rnFeeReExam', 'rnFeeXray'].forEach(function(id) { $(id).value = ''; });
     $('incDenneroll').checked = false; syncRenewUI();
     $('secType').value = ''; $('secBillsUncovered').checked = false; $('secBillsAfterCap').checked = false; $('secMode').value = 'balance'; $('secPct').value = 100; $('secDed').value = 0; $('secCoversDed').checked = true;
-    ['secName', 'secCap', 'secCoins', 'secCopay', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'snName', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray'].forEach(function(id) { $(id).value = ''; });
+    ['secName', 'secCap', 'secCoins', 'secCopay', 'secCopayExam', 'secCopayXray', 'secFeeAdj', 'secFeeReExam', 'secFeeXray', 'snName', 'snPct', 'snDed', 'snCap', 'snCoins', 'snCopay', 'snCopayExam', 'snCopayXray', 'snFeeAdj', 'snFeeReExam', 'snFeeXray'].forEach(function(id) { $(id).value = ''; });
     $('snMode').value = ''; $('snCoversDed').value = ''; $('secRenewMonth').value = ''; $('secRenewDay').value = 1; $('secRenewReset').checked = true; $('secRenewSame').checked = true; syncSecUI();
     $('feeAdjAllowed').value = 0; $('feeReExamAllowed').value = 0; $('feeXrayAllowedPerArea').value = 0;
     renderPresetTree(); renderPhases(); renderXrayPlan(); renderSkipWeeks(); renderTxPhase(); renderBoltOns(); renderSavings(); renderReviseUI(); recalc();
