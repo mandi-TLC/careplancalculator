@@ -603,11 +603,11 @@
         <div style="max-width:260px;"><label>New insurance starts on</label><input type="date" id="insChangeDate"></div>
         <div id="insChangeNote" style="font-size:12.5px;color:#444;"></div>
       </div>
-      <div class="checkbox-row"><input type="checkbox" id="reviseOn"><label for="reviseOn">Frequency is changing mid-care</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="reviseOn"><label for="reviseOn">Update visits: enter actual visits so far and/or change frequency going forward</label></div>
       <div id="reviseBody" style="display:none;">
         <div class="row">
-          <div><label>Revised as of (date the new frequency starts)</label><input type="date" id="reviseDate"></div>        </div>
-        <div class="hint">Pick the date the new frequency starts. The weeks before it are laid out as 4-week periods (the last one may be part of a month), matching the original dates. Enter the visits and x-ray areas actually used in each period (they start filled in with what the original plan expected). Add any office closures BEFORE picking this date if you can (it re-checks if you add them later). Then set the NEW frequency in Care plan phases below, and the exams after the revision right under it. Every-other-week is available there for revised plans.</div>
+          <div><label>Revised as of (visits before this date are actual, visits after are planned)</label><input type="date" id="reviseDate"></div>        </div>
+        <div class="hint">Pick the revision date. The weeks before it are laid out as 4-week periods (the last one may be part of a month), matching the original dates. Enter the visits and x-ray areas actually used in each period (they start filled in with what the original plan expected). Add any office closures BEFORE picking this date if you can (it re-checks if you add them later). The visits after the date start out the same as the original plan. If the frequency is changing, set the new one in Care plan phases below, then check the exams right under it and the x-rays. If it is not changing, leave them alone. Every-other-week is available there for revised plans.</div>
         <div id="reviseWeeksNote" class="hint" style="margin-top:0;"></div>
         <div id="reviseRows"></div>
         <div style="margin-top:12px;padding:10px;border:1px solid #ddd;border-radius:6px;background:#fcfbf9;">
@@ -644,7 +644,7 @@
 
     <div class="card" id="cardReviseExams" style="display:none;">
       <h2>Exams after the revision</h2>
-      <div class="hint" style="margin-top:0;">Set the new frequency in Care plan phases first. The exams here follow it.</div>
+      <div class="hint" style="margin-top:0;">These start out where the original plan had them. If the frequency is changing, set it in Care plan phases first; the exams here follow it.</div>
           <div style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 6px;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:500;margin:0;"><input type="radio" name="revFwdMode" id="revFwdAuto" value="auto" checked style="width:auto;margin:0;">Automatic (8–10 visit rule)</label>
             <label style="display:flex;align-items:center;gap:6px;font-weight:500;margin:0;"><input type="radio" name="revFwdMode" id="revFwdManual" value="manual" style="width:auto;margin:0;">I'll pick the visit numbers</label>
@@ -1015,9 +1015,11 @@
     includeFinal: true
   };
   // eow phases see 1 visit every everyWeeks weeks (2 = every other week, 3 = every 3 weeks).
+  // visits in an every-other-week phase (eowShift = weeks already into the cycle when it starts)
+  function eowVisits(ph) { var sh = ph.eowShift || 0; return Math.ceil(((ph.weeks || 0) + sh) / eowEvery(ph)) - (sh ? 1 : 0); }
   function eowEvery(ph) { return ph.everyWeeks === 3 ? 3 : 2; }
   function eowLabel(ph) { return eowEvery(ph) === 3 ? '1x every 3 weeks' : '1x every other week'; }
-  function phaseVisitTotal(ph) { return ph.eow ? Math.ceil((ph.weeks || 0) / eowEvery(ph)) : (ph.freq || 0) * (ph.weeks || 0); }
+  function phaseVisitTotal(ph) { return ph.eow ? eowVisits(ph) : (ph.freq || 0) * (ph.weeks || 0); }
 
   // ---- care plan preset tree ----
   var PREGNANCY_KEY = '__pregnancy__', BABY_KEY = '__baby__', CUSTOM_KEY = '__custom__';
@@ -1340,6 +1342,7 @@
         var idx = +inp.getAttribute('data-idx'), field = inp.getAttribute('data-field');
         var phObj = state.phases[idx];
         phObj[field] = +inp.value || 0;
+        if (field === 'freq' || field === 'weeks') dropCarried(phObj);
         if (field === 'reExamInterval') {
           // typed by hand: respect it exactly (no automatic spacing for this phase)
           phObj.manualInterval = true; delete phObj.examCount;
@@ -1391,6 +1394,7 @@
     container.querySelectorAll('[data-eow]').forEach(function(cb) {
       cb.addEventListener('change', function() {
         var ePh = state.phases[+cb.getAttribute('data-eow')];
+        dropCarried(ePh);
         ePh.eow = cb.checked; if (!cb.checked) delete ePh.everyWeeks;
         if (state.carePhase === 'initial' && !ePh.manualInterval && !ePh.role) {
           var eSp = examSpacing(phaseVisitTotal(ePh)); ePh.reExamInterval = eSp.interval; ePh.examCount = eSp.count;
@@ -1870,7 +1874,7 @@
         for (var w = 1; w <= weeks; w++) {
           week++;
           // Every-other-week phases (maintenance care) see one visit on weeks 1, 3, 5...
-          var visitsThisWeek = phase.eow ? ((w - 1) % eowEvery(phase) === 0 ? 1 : 0) : freq;
+          var visitsThisWeek = phase.eow ? ((w - 1 + (phase.eowShift || 0)) % eowEvery(phase) === 0 ? 1 : 0) : freq;
           var weekClosed = !!closedWeeks[week];
           if (weekClosed) visitsThisWeek = 0;
           for (var v = 1; v <= visitsThisWeek; v++) {
@@ -3180,7 +3184,7 @@
     var boltActive = state.boltOns.some(function(b) { return b.active; });
 
     function phaseVisitCount(p) {
-      var base = p.totalVisits || (p.eow ? Math.ceil((p.weeks || 0) / eowEvery(p)) : p.freq * (p.weeks || 0));
+      var base = p.totalVisits || (p.eow ? eowVisits(p) : p.freq * (p.weeks || 0));
       return base + (p.bonusAdjustments || 0) + (p.extraEndVisits || 0);
     }
     // Continued corrective care and maintenance care use their own wording; maintenance
@@ -3232,6 +3236,7 @@
     function freqLabelOf(p) { return p.eow ? eowLabel(p) : (p.freq >= 5 ? 'Daily' : (p.freq + 'x/week')); }
     // Frequency-change markers: month number -> note lines shown inside that month's row.
     var changeNotes = {};
+    var revInfo = revW ? reviseFreqInfo() : { note: '', changed: false };
     state.phases.forEach(function(p, pi) {
       if (pi === 0 && !revW) return;
       var wk = phaseStarts[pi];
@@ -3244,9 +3249,10 @@
       if (p.freeEventBefore) {
         txt = '▶ Care resumes at ' + freqLabelOf(p);
       } else if (pi === 0 && revW) {
+        if (!revInfo.note) return;
         // Revised plan: the new schedule may start partway through a month. It was the
         // patient's request, not a recommendation, so it says "Requested" (later changes stay "Planned").
-        txt = '▶ Requested frequency change to ' + (p.eow ? eowLabel(p) : (p.freq >= 5 ? 'daily' : p.freq + 'x/wk'));
+        txt = '▶ ' + (revInfo.note === 'planned' ? 'Planned' : 'Requested') + ' frequency change to ' + (p.eow ? eowLabel(p) : (p.freq >= 5 ? 'daily' : p.freq + 'x/wk'));
       } else if (isPregPrint) {
         // Pregnancy months are counted back from the due date, so a change can land mid-row:
         // say how many visits of that row happen first, and print the note under the services.
@@ -3263,7 +3269,7 @@
     if (plan.insChange && plan.insChange.monthIdx !== null) {
       var newP = plan.parts[1], newNm = newP.set.v.insurancePlanName.value.trim(), icM = plan.insChange.monthIdx;
       var icLater = state.revise.on && $('insChangeDate').value >= $('reviseDate').value, icList = changeNotes[icM] = changeNotes[icM] || [];
-      icList[icLater ? 'push' : 'unshift']({ mid: icLater && icList.some(function(n) { return n.mid; }), t: (newP.plan.hasInsurance ? '▶ Insurance change as of ' : '▶ No insurance billed as of ') + fmtShortDate(plan.insChange.date) + (newP.plan.hasInsurance && newNm ? ': ' + newNm : '') });
+      icList[icLater ? 'push' : 'unshift']({ mid: icLater, t: (newP.plan.hasInsurance ? '▶ Insurance change as of ' : '▶ No insurance billed as of ') + fmtShortDate(plan.insChange.date) + (newP.plan.hasInsurance && newNm ? ': ' + newNm : '') });
     }
     // Planned exam visits, numbered from the first visit of the plan, so nobody has to count.
     // (revised plans list only the exams going forward, never the actual past ones)
@@ -3537,7 +3543,7 @@
     html += '</tbody><tfoot><tr><td colspan="' + (isPregPrint ? 2 : 3) + '">Estimated Totals</td><td class="num pv-money-col">' + money(totals.fullCost) + '</td><td class="num pv-money-col">' + (totals.insContribution > 0 ? '−' + money(totals.insContribution) : money(0)) + '</td><td class="num pv-money-col">' + (totals.savings > 0 ? '−' + money(totals.savings) : money(0)) + '</td><td class="num pv-money-col">' + money(totals.total) + '</td></tr></tfoot></table>';
 
     if (revW) {
-      html += '<div class="pv-footnote" style="font-style:normal;"><b>Revised plan:</b> weeks 1&ndash;' + revW + ' show the visits actually used; the rest is planned at the new frequency.</div>';
+      html += '<div class="pv-footnote" style="font-style:normal;"><b>Revised plan:</b> weeks 1&ndash;' + revW + ' show the visits actually used; the rest is planned' + (revInfo.changed ? ' at the new frequency' : '') + '.</div>';
     }
     if (plan.insChange) {
       html += '<div class="pv-footnote" style="font-style:normal;"><b>Insurance change:</b> visits before ' + chgLbl + ' are figured with the original insurance; visits from ' + chgLbl + ' on are figured with the new coverage.</div>';
@@ -4293,7 +4299,9 @@
     if (w === null) return;
     w = Math.max(1, Math.min(r.origTotal || 1, w || 1));
     if (w !== r.weeks) {
+      var sig0 = planSig();
       r.weeks = w;
+      refillIfUntouched(sig0);
       r.rows = buildReviseRows(w, r.rows);
       refreshPastExamDefault();
       renderReviseUI();
@@ -4320,7 +4328,7 @@
     var want = tot - (r.weeks || 0) - others;
     if (want < 1) { r.lenWarn = 'The earlier phases already use ' + others + ' weeks, which is more than the ' + Math.max(0, tot - (r.weeks || 0)) + ' weeks left in the chosen length. The last phase is set to 1 week; shorten the earlier phases or pick more months.'; want = 1; }
     if (last.weeks !== want && !last.totalVisits) {
-      last.weeks = want;
+      last.weeks = want; dropCarried(last);
       if (!last.manualInterval && state.carePhase === 'initial') { var sp = examSpacing(phaseVisitTotal(last) - (last.examOffset || 0)); last.reExamInterval = sp.interval; last.examCount = sp.count; }
       // update the boxes in place (re-drawing the phases would kick the cursor out of a box being typed in)
       var wb = document.querySelector('#phaseRows input[data-idx="' + li + '"][data-field="weeks"]');
@@ -4373,10 +4381,68 @@
   function setReviseK(w) {
     var r = state.revise;
     w = Math.max(1, Math.min(r.origTotal || 1, w || 1));
+    var sig0 = planSig();
     r.weeks = w;
+    refillIfUntouched(sig0);
     r.rows = buildReviseRows(w, r.rows);
     refreshPastExamDefault();
     renderReviseUI(); recalc();
+  }
+  // ---- the original plan's remaining schedule (what the visits after the revision date start as) ----
+  function dropCarried(p) { if (!p.carried) return; delete p.carried; delete p.examOffset; delete p.examAt; delete p.eowShift; }
+  function carryPhases(orig, k) {
+    var out = [], end = 0;
+    orig.forEach(function(p) {
+      var start = end, wks = phaseWeeksUsed(p); end += wks;
+      if (end <= k || !wks) return;
+      var c = JSON.parse(JSON.stringify(p));
+      if (start >= k) { out.push(c); return; }
+      // This phase is cut by the revision date: keep the rest of it, with its exams on the same visits.
+      var doneW = k - start, total = phaseVisitTotal(p), done = p.eow ? eowVisits({ weeks: doneW, everyWeeks: p.everyWeeks, eowShift: p.eowShift }) : p.freq * doneW;
+      var off = p.examOffset || 0, iv = p.reExamInterval || 0, cnt = p.examCount || 0, left = [];
+      for (var j = done + 1; j <= total; j++) {
+        var rel = j - off;
+        if ((off > 0 && j === off) || (iv > 0 && ((rel > 0 && rel % iv === 0 && (!cnt || rel <= (cnt - 1) * iv)) || (cnt && j === total)))) left.push(j - done);
+      }
+      c.weeks = wks - doneW; c.carried = true;
+      delete c.bonusAdjustments; delete c.examOffset; delete c.examCount;
+      if (p.eow) c.eowShift = ((p.eowShift || 0) + doneW) % eowEvery(p);
+      if (p.examAt) c.examAt = p.examAt.map(function(n) { return n - done; }).filter(function(n) { return n > 0; });
+      if (!left.length) c.reExamInterval = 0;
+      else if (cnt && left.length === 1) c.examCount = 1;
+      else { c.examOffset = left[0]; if (cnt) c.examCount = left.length - 1; }
+      out.push(c);
+    });
+    if (!out.length) { var l = orig[orig.length - 1]; out.push(l.eow ? { freq: l.freq, eow: true, everyWeeks: l.everyWeeks, weeks: 1, reExamInterval: 0 } : tier(l.freq || 1, 1)); }
+    return out;
+  }
+  function planSig() { return JSON.stringify([state.phases, state.xrayPlan]); }
+  // Fill the forward schedule from the original plan. X-rays tied to a later exam stay with that exam.
+  function carryOriginalForward() {
+    var r = state.revise, k = r.weeks || 0, xp = r.saved.xrayPlan;
+    var doneEx = (r.origExams || []).filter(function(e) { return e.week <= k; }).length;
+    state.phases = carryPhases(r.saved.phases, k);
+    state.xrayPlan = { triggers: (xp.triggers || []).filter(function(t) { return t.reExamNumber > doneEx; }).map(function(t) { return { reExamNumber: t.reExamNumber - doneEx, areas: t.areas }; }), atFinal: xp.atFinal, finalAreas: xp.finalAreas || 2 };
+    r.autoSig = planSig();
+  }
+  // The revision date moved: refill, but only while nobody has edited the forward schedule.
+  function refillIfUntouched(sigBefore) {
+    if (!state.revise.saved || state.revise.autoSig !== sigBefore) return;
+    carryOriginalForward(); renderPhases(); renderXrayPlan();
+  }
+  function freqKeyAt(phases, w) {
+    var end = 0, hit = phases[phases.length - 1];
+    for (var i = 0; i < phases.length; i++) { end += phaseWeeksUsed(phases[i]); if (w <= end) { hit = phases[i]; break; } }
+    return hit ? (hit.eow ? 'e' + eowEvery(hit) : 'f' + hit.freq) : '';
+  }
+  // How the schedule after the revision compares with the original plan:
+  // note = what the revision month says ('requested', 'planned' or ''); changed = any later week differs.
+  function reviseFreqInfo() {
+    var r = state.revise, k = r.weeks || 0, o = r.saved ? r.saved.phases : [];
+    var now = freqKeyAt(state.phases, 1), was = freqKeyAt(o, k), next = freqKeyAt(o, k + 1);
+    var left = state.phases.reduce(function(t, p) { return t + phaseWeeksUsed(p); }, 0), changed = false;
+    for (var w = 1; w <= left; w++) if (freqKeyAt(state.phases, w) !== freqKeyAt(o, k + w)) { changed = true; break; }
+    return { note: now === was ? '' : (now === next ? 'planned' : 'requested'), changed: changed };
   }
   function enableRevise() {
     if (state.presetLength === PREGNANCY_KEY) { alert('Revising is not available for pregnancy plans.'); $('reviseOn').checked = false; return; }
@@ -4397,10 +4463,9 @@
     r.weeks = k;
     r.rows = buildReviseRows(k, null);
     r.pastExams = defaultPastExams(); syncReviseExamInputs();
-    // starter phase for the NEW schedule: the remaining weeks of the original plan at 2x/week (edit below)
-    state.phases = [tier(2, Math.max(1, snap.weeks - k))];
+    // the visits after the revision start out as the rest of the original plan (edit below if the frequency changes)
+    carryOriginalForward();
     state.presetLength = CUSTOM_KEY; state.presetVariant = null;
-    state.xrayPlan = { triggers: [], atFinal: true, finalAreas: (r.saved.xrayPlan && r.saved.xrayPlan.finalAreas) || 2 };
     $('incFindings').checked = false;
     r.on = true;
     $('reviseDate').value = todayStr;
@@ -4480,7 +4545,7 @@
     if (!insChangeDateObj()) t = '<b style="color:#b00;">Pick a date after the plan start date. Until then the original insurance is used for the whole plan.</b>';
     else if (!ic || !ic.after || !ic.before) t = '<b style="color:#b00;">Every visit falls on one side of this date, so the change does not split the plan. Check the date.</b>';
     else t = ic.before + ' visits before ' + d + ' use the original insurance. ' + ic.after + ' visits from ' + d + ' on use the new one.';
-    $('insChangeNote').innerHTML = t + '<div style="margin-top:4px;">Enter the new policy in the Insurance card, with what is left on it as of that date. If there is nothing to bill, uncheck "Patient has insurance to bill" there and pick a savings program. Additional services start with the original amounts, so update those too. TX chair is billed under the insurance in effect when its month starts.' + (state.revise.on ? '' : ' The visit schedule stays the same unless you also check the frequency box.') + '</div>';
+    $('insChangeNote').innerHTML = t + '<div style="margin-top:4px;">Enter the new policy in the Insurance card, with what is left on it as of that date. If there is nothing to bill, uncheck "Patient has insurance to bill" there and pick a savings program. Additional services start with the original amounts, so update those too. TX chair is billed under the insurance in effect when its month starts.' + (state.revise.on ? '' : ' The visit schedule stays the same unless you also check the visits box.') + '</div>';
   }
   // Exam + x-ray covered together: relabel the exam boxes and hide the x-ray ones.
   function syncTogetherUI() {
